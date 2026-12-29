@@ -32,8 +32,8 @@ function renderInventory(){invGrid.innerHTML='';for(let i=8;i<40;i++){const it=i
 function setInventory(open){inventoryOpen=open;invPanel.classList.toggle('open',open);invPanel.setAttribute('aria-hidden',String(!open));if(open){renderInventory();}lastTs=performance.now();}
 $('bag-button').addEventListener('click',()=>setInventory(!inventoryOpen));
 $('inventory-close').addEventListener('click',()=>setInventory(false));
-$('zoom-in').onclick=()=>{zoom=Math.min(1.8,+(zoom+.1).toFixed(2));$('zoom-reset').textContent=Math.round(zoom*100)+'%';};
-$('zoom-out').onclick=()=>{zoom=Math.max(.65,+(zoom-.1).toFixed(2));$('zoom-reset').textContent=Math.round(zoom*100)+'%';};
+$('zoom-in').onclick=()=>{zoom=Math.min(1.35,+(zoom+.1).toFixed(2));$('zoom-reset').textContent=Math.round(zoom*100)+'%';};
+$('zoom-out').onclick=()=>{zoom=Math.max(.85,+(zoom-.1).toFixed(2));$('zoom-reset').textContent=Math.round(zoom*100)+'%';};
 $('zoom-reset').onclick=()=>{zoom=1;$('zoom-reset').textContent='100%';};
 function setupAim(){
  const zone=$('aim-zone'),base=$('aim-base'),stick=$('aim-stick');let pid=null;
@@ -43,22 +43,45 @@ function setupAim(){
  const end=e=>{if(e.pointerId!==pid)return;pid=null;aim.active=false;stick.style.transform='translate(0,0)';};
  zone.addEventListener('pointerup',end);zone.addEventListener('pointercancel',end);
 }
-function placeBlock(){
- if(items[selected].id!=='block')return;
- const wx=Math.round((player.x+player.facing*100)/48)*48, wy=Math.round((player.y-30)/48)*48;
- const b={x:wx-24,y:wy-24,w:48,h:48,kind:'placed'};
- if(!blocks.some(v=>overlaps(v,b))&&!overlaps(player.bounds,b)){blocks.push(b);level.platforms.push(b);}
+function placeBlock(targetX=null,targetY=null){
+ if(items[selected].id!=='block'||state!=='playing')return;
+ const tx=targetX??(player.x+player.facing*48);
+ const ty=targetY??(player.y-24);
+ const cx=Math.floor(tx/48)*48, cy=Math.floor(ty/48)*48;
+ const b={x:cx,y:cy,w:48,h:48,kind:'placed'};
+ const centerX=b.x+24,centerY=b.y+24;
+ // Reach is limited to roughly 2.5 blocks from the player's body.
+ const reach=Math.hypot(centerX-player.x,centerY-(player.y-player.height*.45));
+ if(reach>132)return;
+ // Prevent overlap with another block or the player.
+ if(blocks.some(v=>overlaps(v,b))||overlaps(player.bounds,b))return;
+ blocks.push(b);level.platforms.push(b);
+ player.facing=centerX>=player.x?1:-1;
+ player.blockPlaceTimer=.24;
 }
+
 function update(dt){
- time+=dt;if(state!=='playing'||inventoryOpen)return;
+ if(state!=='playing')return;
+ // Inventory keeps the world running in slow motion rather than pausing it.
+ if(inventoryOpen) dt *= 0.16;
+ time+=dt;
  player.update(dt,input,level,sound,particles);
+ // Solid side collision against player-built blocks; vertical landing remains handled below.
+ const solids=blocks;
+ for(const b of solids){
+   const pb=player.bounds;
+   if(!overlaps(pb,b))continue;
+   const prevX=pb.x-player.vx*dt;
+   if(player.vx>0 && prevX+pb.w<=b.x+8){player.x=b.x-player.width/2;player.vx=0;}
+   else if(player.vx<0 && prevX>=b.x+b.w-8){player.x=b.x+b.w+player.width/2;player.vx=0;}
+ }
  for(const cp of level.checkpoints){if(!cp.activated&&Math.abs(player.x-cp.x)<42&&Math.abs(player.y-cp.y)<80){cp.activated=true;level.spawn={x:cp.x,y:cp.y-4};score+=100;particles.burst(cp.x,cp.y-50,'#57b884',12);}}
  for(const c of level.coins){if(!c.collected&&Math.hypot(player.x-c.x,(player.y-player.height*.5)-c.y)<34){c.collected=true;coins++;score+=50;sound.coin();particles.burst(c.x,c.y,'#e7b56a',8);}}
  const pb=player.bounds,punch=player.getPunchHitbox();
  for(const e of enemies){e.update(dt);if(!e.alive)continue;if(punch&&overlaps(punch,e.bounds)&&!player.punchHitIds.has(e.id)){player.punchHitIds.add(e.id);e.damage(1,player.facing,particles);score+=e.alive?25:150;sound.hitEnemy();}if(overlaps(pb,e.bounds))player.takeDamage(1,e.x,sound);}
  // Aim stick continuously emits abstract game projectiles while held.
  fireClock-=dt;
- if(aim.active&&items[selected].id==='gun'&&fireClock<=0){bullets.push({x:player.x+player.facing*22,y:player.y-player.height*.55,vx:aim.x*680,vy:aim.y*680,life:1.4});fireClock=.16;}
+ if(aim.active&&items[selected].id==='gun'&&fireClock<=0){bullets.push({x:player.x+player.facing*28,y:player.y-player.height*.58,vx:aim.x*680,vy:aim.y*680,life:1.4});player.shootRecoil=.18;fireClock=.16;}
  for(const b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;const box={x:b.x-5,y:b.y-5,w:10,h:10};if(blocks.some(w=>overlaps(box,w))){b.life=0;continue;}for(const e of enemies){if(e.alive&&overlaps(box,e.bounds)){e.damage(1,Math.sign(b.vx)||1,particles);score+=e.alive?10:60;b.life=0;break;}}}
  bullets=bullets.filter(b=>b.life>0&&b.x>0&&b.x<level.width&&b.y>-100&&b.y<CONFIG.viewHeight+200);
  if(player.y>CONFIG.viewHeight+130){player.hp--;sound.hurt();if(player.hp<=0){state='gameover';showOverlay('KALAH','Kamu jatuh atau kehabisan HP.','MAIN LAGI');}else{player.x=level.spawn.x;player.y=level.spawn.y;player.vx=player.vy=0;player.invulnTimer=1.2;}}
@@ -83,5 +106,13 @@ btnStart.onclick=()=>{sound.ensureContext();resetGame();state='playing';overlay.
 btnRestart.onclick=()=>{resetGame();state='playing';overlay.classList.remove('visible');};
 btnAudio.onclick=()=>{const on=sound.toggle();btnAudio.textContent=`SFX: ${on?'ON':'OFF'}`;};
 window.addEventListener('keydown',e=>{if(e.code==='KeyB')placeBlock();});
-canvas.addEventListener('pointerdown',e=>{if(items[selected].id==='block'&&state==='playing'&&!inventoryOpen){const rect=canvas.getBoundingClientRect(),sx=(e.clientX-rect.left)*CONFIG.viewWidth/rect.width,sy=(e.clientY-rect.top)*CONFIG.viewHeight/rect.height;const wx=(sx-CONFIG.viewWidth/2)/zoom+CONFIG.viewWidth/2+cameraX,wy=(sy-CONFIG.viewHeight/2)/zoom+CONFIG.viewHeight/2;const b={x:Math.floor(wx/48)*48,y:Math.floor(wy/48)*48,w:48,h:48};if(!blocks.some(v=>overlaps(v,b))){blocks.push(b);level.platforms.push(b);}}});
+canvas.addEventListener('pointerdown',e=>{
+ if(items[selected].id!=='block'||state!=='playing')return;
+ const rect=canvas.getBoundingClientRect();
+ const sx=(e.clientX-rect.left)*CONFIG.viewWidth/rect.width;
+ const sy=(e.clientY-rect.top)*CONFIG.viewHeight/rect.height;
+ const wx=(sx-CONFIG.viewWidth/2)/zoom+CONFIG.viewWidth/2+cameraX;
+ const wy=(sy-CONFIG.viewHeight/2)/zoom+CONFIG.viewHeight/2;
+ placeBlock(wx,wy);
+});
 setupAim();renderSlots();resetGame();requestAnimationFrame(loop);
