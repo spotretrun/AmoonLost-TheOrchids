@@ -27,6 +27,8 @@ export class Player {
     this.ghostCaptureTimer = 0;
     this.blockPlaceTimer = 0;
     this.shootRecoil = 0;
+    this.slamQueued = false;
+    this.slamImpact = false;
   }
 
   get height() {
@@ -87,6 +89,7 @@ export class Player {
     }
 
     this.crouching = wantsCrouch && this.dashTimer <= 0;
+    if (!this.grounded && wantsCrouch && this.vy > 80) { this.slamQueued = true; this.vy = Math.max(this.vy,680); }
 
     if (pressed.jump && (this.grounded || this.airJumpsUsed < 1)) {
       if (!this.grounded) this.airJumpsUsed += 1;
@@ -158,9 +161,9 @@ export class Player {
           this.squashY = 0.82;
         }
         this.y = p.y;
-        this.vy = 0;
-        this.grounded = true;
-        this.airJumpsUsed = 0;
+        const slamLanding = this.slamQueued;
+        this.vy = 0; this.grounded = true; this.airJumpsUsed = 0;
+        if(slamLanding){this.slamQueued=false;this.slamImpact=true;this.squashX=1.48;this.squashY=.58;particles.burst(this.x,this.y-4,'#d9c39a',22);particles.burst(this.x-22,this.y-2,'#9b765b',12);}
       }
     }
 
@@ -228,14 +231,16 @@ export class Player {
 
     const isMoving = Math.abs(this.vx) > 22 && this.grounded;
     const swing = isMoving ? Math.sin(this.animTime) * (this.crouching ? 0.45 : 0.85) : 0;
-    const bob = isMoving ? Math.abs(Math.cos(this.animTime)) * (this.crouching ? 2 : 4) : Math.sin(this.animTime * 0.5) * 1.5;
+    const bob = isMoving ? Math.abs(Math.cos(this.animTime)) * (this.crouching ? 2 : 5) : Math.sin(this.animTime * 0.5) * 1.5;
+    const runJiggle = isMoving ? Math.sin(this.animTime*2.1)*1.8 : 0;
+    if(this.dashTimer>0){if(this.grounded)ctx.rotate(Math.sin((CONFIG.player.dashDuration-this.dashTimer)*Math.PI*8)*.32);else ctx.rotate(-.42);}
 
     const hipY = this.crouching ? -24 : -32;
     const torsoTopY = this.crouching ? -42 : -56;
     const neckY = torsoTopY - 2;
     const headY = neckY - 12;
 
-    this._drawLimb(ctx, -4, hipY, -swing * 0.9 - (this.crouching ? 0.65 : 0), this.crouching ? 16 : 26, 8, p.clothIndigo, p.batikGold);
+    this._drawLimb(ctx, -4, hipY, -swing * 1.18 - (this.crouching ? 0.65 : 0), this.crouching ? 16 : 26, 8, p.clothIndigo, p.batikGold);
     this._drawLimb(ctx, -5, torsoTopY + 6, swing * 0.7, 20, 7, p.skinShadow, p.outline);
 
     ctx.fillStyle = p.clothBlue;
@@ -254,7 +259,7 @@ export class Player {
     ctx.strokeRect(-5, neckY - 5, 10, 8);
 
     ctx.save();
-    ctx.translate(0, headY - bob * 0.5);
+    ctx.translate(runJiggle, headY - bob * 0.5);
     ctx.rotate(this.crouching ? 0.12 : -swing * 0.06);
     ctx.fillStyle = p.skin;
     ctx.beginPath();
@@ -273,7 +278,7 @@ export class Player {
     ctx.stroke();
     ctx.restore();
 
-    this._drawLimb(ctx, 4, hipY, swing * 0.9 + (this.crouching ? 0.55 : 0), this.crouching ? 16 : 26, 8, p.clothBlue, p.batikGold);
+    this._drawLimb(ctx, 4, hipY, swing * 1.18 + (this.crouching ? 0.55 : 0), this.crouching ? 16 : 26, 8, p.clothBlue, p.batikGold);
 
     let armAngle = -swing * 0.75;
     if (this.punchTimer > 0) {
