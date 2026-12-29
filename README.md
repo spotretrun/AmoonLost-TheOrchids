@@ -49,3 +49,4 @@ Pastikan `src/audio`, `src/input`, `src/world`, `src/entities`, dan `src/render`
 - Balok buatan memiliki 3 tingkat ketahanan, dapat dihancurkan peluru atau punch, dan menampilkan retakan.
 - Slot ketiga berisi tangan kosong; tombol PUNCH tetap tersedia.
 - Dash diperpanjang dan afterimage/shadow dash tetap dipertahankan.
+\n\n## Update: Block, player name, enemy collision, and punch direction\n- Block placement requires the full 48x48 block to fit inside an existing platform footprint.\n- The player nameplate `amoon` is rendered above the player and follows camera movement.\n- Enemies collide with placed Sandbox blocks and reverse direction at the wall.\n- Punch direction is captured from the aim analog and the arm/fist animation follows that direction.\n
