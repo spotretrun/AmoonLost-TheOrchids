@@ -32,3 +32,12 @@ Pastikan `src/audio`, `src/input`, `src/world`, `src/entities`, dan `src/render`
 - Balok: pilih 🧱 lalu tap lokasi di area game; keyboard B juga menempatkan balok di depan player.
 - Tas: tombol 🎒; game pause sampai tas ditutup.
 - Zoom: tombol +, −, dan 100%.
+
+
+## Revisi sandbox & kontrol terbaru
+- Penempatan balok dibatasi dalam radius sekitar 132 unit dari karakter.
+- Balok memiliki collision samping dan dapat diinjak sebagai platform.
+- Saat memasang balok, karakter menghadap lokasi pemasangan dan memainkan animasi tangan.
+- Blaster fiktif ditampilkan pada karakter dengan recoil tangan saat menembak.
+- Zoom dibatasi 85%–135%, dengan titik zoom di sekitar pusat kamera/karakter.
+- Inventory lanjutan memperlambat simulasi game menjadi 16%, bukan menghentikannya.

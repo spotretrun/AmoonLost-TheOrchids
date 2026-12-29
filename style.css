@@ -227,3 +227,109 @@ canvas {
 #aim-base{width:88px;height:88px;border:2px solid #ffffff88;background:#18233366;border-radius:50%;display:flex;align-items:center;justify-content:center}
 #aim-stick{width:36px;height:36px;border-radius:50%;background:#e6b65cdd;border:2px solid #fff;transform:translate(0,0)}#aim-zone span{position:absolute;bottom:-8px;white-space:nowrap}
 @media(max-width:650px){.hot-slot{width:35px;height:39px;font-size:8px}.hot-slot b{font-size:16px}#bag-button{width:40px;height:45px;font-size:20px}#hotbar{bottom:6px}#aim-zone{right:10px;bottom:88px;width:100px;height:100px}#aim-base{width:76px;height:76px}#aim-stick{width:30px;height:30px}#inventory-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Responsive viewport + landscape controls */
+html, body {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+}
+
+#game-wrap {
+  width: min(100vw, calc(100dvh * 16 / 9));
+  height: min(100dvh, calc(100vw * 9 / 16));
+  max-width: 1120px;
+  aspect-ratio: 16 / 9;
+  flex: 0 0 auto;
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  #game-wrap {
+    width: min(100vw, calc(100dvh * 16 / 9));
+    height: min(100dvh, calc(100vw * 9 / 16));
+    border-width: 2px;
+    border-radius: 6px;
+  }
+
+  #hud { inset: 6px 8px auto; gap: 4px; }
+  .hud-left, .hud-right { gap: 4px; }
+  .badge { padding: 3px 6px; font-size: clamp(8px, 1.7vw, 11px); border-width: 1px; }
+  .hud-btn { padding: 3px 6px; font-size: clamp(8px, 1.5vw, 10px); border-width: 1px; }
+
+  #analog-zone {
+    left: max(8px, env(safe-area-inset-left));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: clamp(76px, 17vh, 108px);
+    height: clamp(76px, 17vh, 108px);
+  }
+  #analog-base { border-width: 2px; }
+  #analog-stick {
+    width: clamp(34px, 8vh, 46px);
+    height: clamp(34px, 8vh, 46px);
+    margin-left: clamp(-23px, -4vh, -17px);
+    margin-top: clamp(-23px, -4vh, -17px);
+  }
+
+  #action-zone {
+    right: max(8px, env(safe-area-inset-right));
+    top: 48px;
+    bottom: auto;
+    grid-template-columns: repeat(2, clamp(48px, 10vw, 66px));
+    gap: 5px;
+  }
+  .act-btn {
+    height: clamp(34px, 8vh, 46px);
+    border-radius: 7px;
+    font-size: clamp(8px, 1.5vw, 10px);
+    border-width: 1px;
+    box-shadow: 0 2px 0 #1b1426;
+  }
+  .act-btn small { font-size: 7px; margin-top: 1px; }
+
+  #aim-zone {
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(5px, env(safe-area-inset-bottom));
+    width: clamp(66px, 14vh, 88px);
+    height: clamp(66px, 14vh, 88px);
+    font-size: 7px;
+  }
+  #aim-base { width: 72%; height: 72%; border-width: 1px; }
+  #aim-stick { width: 34%; height: 34%; border-width: 1px; }
+  #aim-zone span { bottom: -5px; }
+
+  #hotbar {
+    left: 50%;
+    bottom: max(5px, env(safe-area-inset-bottom));
+    gap: 3px;
+    max-width: 54%;
+  }
+  #hotbar-slots { gap: 2px; padding: 3px; border-width: 1px; }
+  .hot-slot {
+    width: clamp(25px, 4.4vw, 36px);
+    height: clamp(31px, 8vh, 40px);
+    padding: 1px;
+    font-size: 7px;
+    border-width: 1px;
+    overflow: hidden;
+  }
+  .hot-slot b { font-size: clamp(12px, 3vh, 17px); }
+  .hot-slot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #bag-button { width: clamp(30px, 5vw, 38px); height: clamp(34px, 8vh, 40px); font-size: 17px; }
+  #zoom-controls { right: 8px; top: 50%; transform: translateY(-50%); gap: 3px; }
+  #zoom-controls button { padding: 4px 7px; font-size: 10px; }
+
+  .card { padding: 14px 16px; max-height: 90%; overflow: auto; }
+  .card h1 { font-size: clamp(17px, 4vh, 24px); margin-bottom: 5px; }
+  .card p { font-size: clamp(10px, 2vh, 12px); margin-bottom: 10px; }
+  .play-btn { padding: 8px 18px; font-size: 12px; }
+}
+
+@media (max-height: 380px) and (orientation: landscape) {
+  #action-zone { top: 42px; }
+  #aim-zone { width: 62px; height: 62px; }
+  #hotbar { max-width: 48%; }
+  .hot-slot { height: 29px; }
+  #bag-button { height: 31px; }
+}
