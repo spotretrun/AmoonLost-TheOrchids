@@ -334,3 +334,10 @@ html, body {
 /* Pinch zoom and touch controls */
 #game-wrap { touch-action: none; }
 #analog-zone, #aim-zone, #action-zone, #hotbar, #hud, #inventory-panel { touch-action: none; }
+
+/* Full-bleed phone layout: fill every Poco C65 screen edge. */
+html,body{width:100%;height:100%;height:100dvh;overflow:hidden;margin:0;padding:0;}
+#game-wrap{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;}
+canvas{width:100%;height:100%;}
+@media (orientation:landscape){#game-wrap{width:100vw;height:100dvh;} #hud{inset:max(5px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-right)) auto max(7px,env(safe-area-inset-left));}}
+@media (orientation:portrait){#game-wrap{width:100vw;height:100dvh;} #action-zone{right:max(10px,env(safe-area-inset-right));bottom:max(92px,env(safe-area-inset-bottom));} #analog-zone{left:max(10px,env(safe-area-inset-left));bottom:max(92px,env(safe-area-inset-bottom));} #hotbar{bottom:max(8px,env(safe-area-inset-bottom));} #aim-zone{right:12px;bottom:205px;}}
