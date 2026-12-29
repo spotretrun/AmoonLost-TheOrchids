@@ -65,34 +65,40 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawWorld(level, cameraX, time) {
+  drawWorld(level, cameraX, time, groundOffsetY = 0, activeDepthZ = 0.65) {
     const ctx = this.ctx;
     const p = CONFIG.palette;
 
     for (const plat of level.platforms) {
       const x = Math.round(plat.x - cameraX);
-      const y = Math.round(plat.y);
+      const y = Math.round(plat.y + (plat.kind === 'ground' ? groundOffsetY : 0));
 
       if (plat.kind === 'ground') {
+        const bodyH = Math.max(plat.h, CONFIG.viewHeight - y + 4200);
         ctx.fillStyle = '#9a6549';
-        ctx.fillRect(x, y, plat.w, Math.max(plat.h, CONFIG.viewHeight - y + 2400));
+        ctx.fillRect(x, y, plat.w, bodyH);
         ctx.fillStyle = '#6fa77c';
-        ctx.fillRect(x, y, plat.w, 17);
+        ctx.fillRect(x, y, plat.w, 20);
         ctx.fillStyle = '#b7c98a';
-        ctx.fillRect(x, y, plat.w, 5);
+        ctx.fillRect(x, y, plat.w, 6);
         for (let tx = Math.floor(x / 48) * 48; tx < x + plat.w; tx += 48) {
           ctx.fillStyle = '#527e61';
-          ctx.fillRect(tx + 5, y + 10, 8, 4);
-          ctx.fillRect(tx + 27, y + 7, 5, 5);
+          ctx.fillRect(tx + 5, y + 11, 8, 4);
+          ctx.fillRect(tx + 27, y + 8, 5, 5);
           ctx.fillStyle = '#80513f';
-          ctx.fillRect(tx + 8, y + 34, 9, 5);
-          ctx.fillRect(tx + 30, y + 61, 7, 4);
-          ctx.fillRect(tx + 19, y + 94, 10, 5);
+          ctx.fillRect(tx + 8, y + 36, 9, 5);
+          ctx.fillRect(tx + 30, y + 64, 7, 4);
+          ctx.fillRect(tx + 19, y + 98, 10, 5);
         }
         ctx.strokeStyle = p.outline;
         ctx.lineWidth = 3;
-        ctx.strokeRect(x, y, plat.w, plat.h);
+        ctx.strokeRect(x, y, plat.w, Math.max(plat.h, 160));
       } else {
+        const dMin = plat.depthMin ?? 0.35;
+        const dMax = plat.depthMax ?? 0.95;
+        const inLane = activeDepthZ >= dMin && activeDepthZ <= dMax;
+        ctx.save();
+        ctx.globalAlpha = inLane ? 1 : 0.48;
         ctx.fillStyle = plat.kind === 'placed' ? '#929ba7' : '#c78c52';
         ctx.strokeStyle = p.outline;
         ctx.lineWidth = 3;
@@ -100,6 +106,7 @@ export class Renderer {
         ctx.strokeRect(x, y, plat.w, plat.h);
         ctx.fillStyle = plat.kind === 'placed' ? '#c5cbd2' : p.batikGold;
         ctx.fillRect(x, y, plat.w, plat.kind === 'placed' ? 8 : 11);
+        ctx.restore();
       }
       if (plat.kind === 'placed' && typeof plat.hp === 'number' && plat.hp < plat.maxHp) {
         ctx.strokeStyle = '#34313d';
@@ -121,7 +128,7 @@ export class Renderer {
 
     for (const cp of level.checkpoints) {
       const x = Math.round(cp.x - cameraX);
-      const y = Math.round(cp.y);
+      const y = Math.round(cp.y + groundOffsetY);
       ctx.fillStyle = '#7c5338';
       ctx.fillRect(x - 4, y - 64, 8, 64);
       ctx.fillStyle = cp.activated ? '#57b884' : '#e06d53';
@@ -149,7 +156,7 @@ export class Renderer {
 
     const g = level.goal;
     const gx = Math.round(g.x - cameraX);
-    const gy = Math.round(g.y);
+    const gy = Math.round(g.y + groundOffsetY);
     ctx.fillStyle = p.terracotta;
     ctx.strokeStyle = p.outline;
     ctx.lineWidth = 3;
