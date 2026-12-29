@@ -16,9 +16,9 @@ const hpVal=$('hp-val'), coinVal=$('coin-val'), scoreVal=$('score-val');
 const invPanel=$('inventory-panel'), invGrid=$('inventory-grid'), hotbar=$('hotbar-slots');
 const items=[{id:'gun',icon:'🔫',name:'Blaster'},{id:'block',icon:'🧱',name:'Balok ∞'},{id:'hand',icon:'✊',name:'Tangan kosong'},...Array.from({length:37},()=>({id:'empty',icon:'',name:'Kosong'}))];
 let selected=0, inventoryOpen=false, state='menu', level, player, enemies=[], coins=0, score=0, cameraX=0,time=0,lastTs=performance.now();
-let bullets=[],blocks=[],zoom=1,aim={x:1,y:0,active:false},fireClock=0,cameraY=0;
+let bullets=[],blocks=[],zoom=1,aim={x:1,y:0,active:false},fireClock=0,cameraY=0,screenShake=0;
 
-function resetGame(){level=structuredClone(LEVEL_DATA);player=new Player(level.spawn.x,level.spawn.y);enemies=level.enemies.map((e,i)=>new Enemy(e,i));particles.items=[];coins=0;score=0;cameraX=0;cameraY=0;bullets=[];blocks=[];fireClock=0;syncHud();}
+function resetGame(){level=structuredClone(LEVEL_DATA);player=new Player(level.spawn.x,level.spawn.y);enemies=level.enemies.map((e,i)=>new Enemy(e,i));particles.items=[];coins=0;score=0;cameraX=0;cameraY=0;bullets=[];blocks=[];fireClock=0;screenShake=0;syncHud();}
 function syncHud(){hpVal.textContent=`${player.hp}/${player.maxHp}`;coinVal.textContent=String(coins);scoreVal.textContent=String(score);}
 function overlaps(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
 function showOverlay(t,s,b){overlayTitle.textContent=t;overlaySub.textContent=s;btnStart.textContent=b;overlay.classList.add('visible');}
@@ -93,8 +93,9 @@ function update(dt){
  if(state!=='playing')return;
  // Inventory keeps the world running in slow motion rather than pausing it.
  if(inventoryOpen) dt *= 0.16;
- time+=dt;
+ time+=dt;screenShake=Math.max(0,screenShake-dt);
  player.update(dt,input,level,sound,particles,aim);
+ if(player.slamImpact){player.slamImpact=false;screenShake=.32;for(const e of enemies){if(e.alive&&Math.abs(e.x-player.x)<190&&Math.abs(e.y-player.y)<100){e.damage(1,e.x>=player.x?1:-1,particles);e.x+=(e.x>=player.x?1:-1)*95;}}}
  // Solid side collision against player-built blocks; vertical landing remains handled below.
  const solids=blocks;
  for(const b of solids){
@@ -134,7 +135,7 @@ function render(){
  // Background remains screen-fixed; world and player move together under the zoom camera.
  renderer.drawBackground(cameraX,time);
  ctx.save();
- ctx.translate(w/2,h/2);ctx.scale(zoom,zoom);ctx.translate(-w/2,-h/2);
+ ctx.translate(w/2,h/2);if(screenShake>0)ctx.translate((Math.random()-.5)*screenShake*34,(Math.random()-.5)*screenShake*24);ctx.scale(zoom,zoom);ctx.translate(-w/2,-h/2);
  ctx.translate(-cameraX,-cameraY);
  renderer.drawWorld(level,0,time);
  for(const e of enemies)e.draw(ctx,0);
