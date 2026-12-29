@@ -67,6 +67,13 @@ export class Renderer {
       ctx.fillStyle = plat.kind === 'placed' ? '#c5cbd2' : (plat.kind === 'ground' ? p.soilTop : p.batikGold);
       ctx.fillRect(x, y, plat.w, plat.kind === 'placed' ? 8 : 11);
       ctx.strokeRect(x, y, plat.w, plat.kind === 'placed' ? 8 : 11);
+      if (plat.kind === 'placed' && typeof plat.hp === 'number' && plat.hp < plat.maxHp) {
+        ctx.strokeStyle = '#34313d'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (plat.hp <= 2) { ctx.moveTo(x+13,y+8);ctx.lineTo(x+23,y+21);ctx.lineTo(x+18,y+31); }
+        if (plat.hp <= 1) { ctx.moveTo(x+34,y+7);ctx.lineTo(x+27,y+19);ctx.lineTo(x+38,y+32); }
+        ctx.stroke();
+      }
     }
 
     for (const cp of level.checkpoints) {
