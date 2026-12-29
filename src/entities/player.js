@@ -208,7 +208,8 @@ export class Player {
     this.squashX += (1 - this.squashX) * Math.min(1, 14 * dt);
     this.squashY += (1 - this.squashY) * Math.min(1, 14 * dt);
 
-    const speedRatio = Math.min(1, Math.abs(this.vx) / CONFIG.player.moveSpeed);
+    const depthMove = input.getDepthInput ? Math.abs(input.getDepthInput()) : 0;
+    const speedRatio = Math.min(1, Math.max(Math.abs(this.vx) / CONFIG.player.moveSpeed, depthMove * 0.65));
     const targetMoveBlend = this.grounded ? speedRatio : speedRatio * 0.45;
     this.moveBlend += (targetMoveBlend - this.moveBlend) * Math.min(1, 12 * dt);
     this.airBlend += ((this.grounded ? 0 : 1) - this.airBlend) * Math.min(1, 14 * dt);
@@ -292,34 +293,27 @@ export class Player {
     const neckY = torsoTopY - 2;
     const headY = neckY - 11;
 
-    // Kaki belakang
     this._drawPixelLimb(ctx, -5, hipY, -stride * 1.15 - (this.crouching ? 0.55 : 0), this.crouching ? 16 : 26, 8, '#e3e6ea', '#d0d5dc');
-    // Lengan belakang
     this._drawPixelLimb(ctx, -6, torsoTopY + 6, stride * 0.75, 20, 7, p.skinShadow, p.outline);
 
-    // Badan & bahu kotak pixel art + detail lipatan/tekstur hoodie
     ctx.fillStyle = '#171a22';
     ctx.strokeStyle = p.outline;
     ctx.lineWidth = 3;
     ctx.fillRect(-14, torsoTopY - bodyBob * 0.35, 28, torsoH);
     ctx.strokeRect(-14, torsoTopY - bodyBob * 0.35, 28, torsoH);
-    // Panel bahu tegas
     ctx.fillStyle = '#262c38';
     ctx.fillRect(-15, torsoTopY - bodyBob * 0.35, 30, 6);
     ctx.strokeRect(-15, torsoTopY - bodyBob * 0.35, 30, 6);
-    // Lipatan / saku hoodie
     ctx.fillStyle = '#303641';
     ctx.fillRect(-9, torsoTopY + torsoH - 12 - bodyBob * 0.35, 18, 6);
     ctx.strokeRect(-9, torsoTopY + torsoH - 12 - bodyBob * 0.35, 18, 6);
     ctx.fillStyle = '#474f5e';
     ctx.fillRect(-2, torsoTopY + 7 - bodyBob * 0.35, 4, 10);
 
-    // Sabuk/pinggang
     ctx.fillStyle = '#e9edf0';
     ctx.fillRect(-13, hipY - 4, 26, 6);
     ctx.strokeRect(-13, hipY - 4, 26, 6);
 
-    // Leher & kerah hoodie kotak
     ctx.fillStyle = p.skinShadow;
     ctx.fillRect(-5, neckY - 5 - bodyBob * 0.4, 10, 8);
     ctx.strokeRect(-5, neckY - 5 - bodyBob * 0.4, 10, 8);
@@ -327,7 +321,6 @@ export class Player {
     ctx.fillRect(-16, neckY - 1 - bodyBob * 0.4, 32, 14);
     ctx.strokeRect(-16, neckY - 1 - bodyBob * 0.4, 32, 14);
 
-    // Kepala & rambut/topi (identitas dipertahankan, bentuk geometris)
     ctx.save();
     ctx.translate(Math.round(this.moveBlend * 1.5), Math.round(headY - bodyBob * 0.55));
     ctx.rotate(this.crouching ? 0.1 : -stride * 0.05 - torsoLean * 0.4);
@@ -362,10 +355,8 @@ export class Player {
     ctx.fillRect(9, -20, 7, 3);
     ctx.restore();
 
-    // Kaki depan
     this._drawPixelLimb(ctx, 5, hipY, stride * 1.15 + (this.crouching ? 0.5 : 0), this.crouching ? 16 : 26, 8, '#f0f0ed', '#e2e6ec');
 
-    // Lengan depan & tinju
     let armAngle = -stride * 0.78;
     if (this.punchTimer > 0) {
       const localX = this.punchDirX * this.facing;
