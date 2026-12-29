@@ -1,0 +1,252 @@
+import { CONFIG } from '../config.js';
+
+export class Player {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.facing = 1;
+    this.hp = CONFIG.player.maxHp;
+    this.maxHp = CONFIG.player.maxHp;
+    this.grounded = false;
+    this.crouching = false;
+    this.dashTimer = 0;
+    this.dashCooldown = 0;
+    this.punchTimer = 0;
+    this.punchCooldown = 0;
+    this.punchHitIds = new Set();
+    this.invulnTimer = 0;
+    this.animTime = 0;
+    this.squashX = 1;
+    this.squashY = 1;
+  }
+
+  get height() {
+    return this.crouching ? CONFIG.player.crouchingHeight : CONFIG.player.standingHeight;
+  }
+
+  get width() {
+    return CONFIG.player.width;
+  }
+
+  get bounds() {
+    return {
+      x: this.x - this.width / 2,
+      y: this.y - this.height,
+      w: this.width,
+      h: this.height,
+    };
+  }
+
+  getPunchHitbox() {
+    if (this.punchTimer <= 0) return null;
+    const reach = 46;
+    const h = this.crouching ? 26 : 36;
+    const y = this.y - (this.crouching ? 32 : 52);
+    const x = this.facing === 1 ? this.x + 8 : this.x - 8 - reach;
+    return { x, y, w: reach, h };
+  }
+
+  takeDamage(amount, sourceX, sound) {
+    if (this.invulnTimer > 0 || this.dashTimer > 0) return false;
+    this.hp = Math.max(0, this.hp - amount);
+    this.invulnTimer = CONFIG.player.invulnDuration;
+    const dir = this.x >= sourceX ? 1 : -1;
+    this.vx = dir * 320;
+    this.vy = -340;
+    this.grounded = false;
+    this.squashX = 1.25;
+    this.squashY = 0.78;
+    sound.hurt();
+    return true;
+  }
+
+  update(dt, input, level, sound, particles) {
+    const moveX = input.getMoveX();
+    const wantsCrouch = input.isCrouching();
+    const pressed = input.consumePressed();
+
+    this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    this.punchCooldown = Math.max(0, this.punchCooldown - dt);
+    this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+
+    if (Math.abs(moveX) > 0.08 && this.dashTimer <= 0) {
+      this.facing = moveX > 0 ? 1 : -1;
+    }
+
+    this.crouching = wantsCrouch && this.dashTimer <= 0;
+
+    if (pressed.jump && this.grounded) {
+      this.vy = CONFIG.player.jumpVelocity;
+      this.grounded = false;
+      this.crouching = false;
+      this.squashX = 0.78;
+      this.squashY = 1.26;
+      sound.jump();
+      particles.burst(this.x, this.y, '#fff3db', 7);
+    }
+
+    if (pressed.dash && this.dashCooldown <= 0 && this.dashTimer <= 0) {
+      this.dashTimer = CONFIG.player.dashDuration;
+      this.dashCooldown = CONFIG.player.dashCooldown;
+      this.vy = 0;
+      this.squashX = 1.35;
+      this.squashY = 0.72;
+      sound.dash();
+      particles.burst(this.x, this.y - this.height / 2, '#ffd07b', 10);
+    }
+
+    if (pressed.punch && this.punchCooldown <= 0 && this.punchTimer <= 0) {
+      this.punchTimer = CONFIG.player.punchDuration;
+      this.punchCooldown = CONFIG.player.punchCooldown;
+      this.punchHitIds.clear();
+      sound.punch();
+    }
+
+    if (this.dashTimer > 0) {
+      this.dashTimer -= dt;
+      this.vx = this.facing * CONFIG.player.dashSpeed;
+      if (Math.random() < 0.7) {
+        particles.burst(this.x - this.facing * 12, this.y - this.height / 2, '#ffe5b4', 1);
+      }
+    } else {
+      const speed = this.crouching ? CONFIG.player.crouchSpeed : CONFIG.player.moveSpeed;
+      const targetVx = moveX * speed;
+      const accel = this.grounded ? 22 : 12;
+      this.vx += (targetVx - this.vx) * Math.min(1, accel * dt);
+    }
+
+    if (this.punchTimer > 0) this.punchTimer -= dt;
+
+    if (this.dashTimer <= 0) {
+      this.vy = Math.min(CONFIG.maxFallSpeed, this.vy + CONFIG.gravity * dt);
+    }
+
+    this.x += this.vx * dt;
+    this.x = Math.max(24, Math.min(level.width - 24, this.x));
+
+    const prevBottom = this.y;
+    this.y += this.vy * dt;
+    this.grounded = false;
+
+    for (const p of level.platforms) {
+      const withinX = this.x + this.width * 0.4 > p.x && this.x - this.width * 0.4 < p.x + p.w;
+      if (withinX && this.vy >= 0 && prevBottom <= p.y + 14 && this.y >= p.y) {
+        if (!this.grounded && this.vy > 260) {
+          this.squashX = 1.2;
+          this.squashY = 0.82;
+        }
+        this.y = p.y;
+        this.vy = 0;
+        this.grounded = true;
+      }
+    }
+
+    this.squashX += (1 - this.squashX) * Math.min(1, 14 * dt);
+    this.squashY += (1 - this.squashY) * Math.min(1, 14 * dt);
+
+    const speedRatio = Math.min(1, Math.abs(this.vx) / CONFIG.player.moveSpeed);
+    this.animTime += dt * (2.5 + speedRatio * 10);
+  }
+
+  draw(ctx, cameraX) {
+    if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 16) % 2 === 0) return;
+
+    const p = CONFIG.palette;
+    const sx = Math.round(this.x - cameraX);
+    const sy = Math.round(this.y);
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(this.facing * this.squashX, this.squashY);
+
+    const isMoving = Math.abs(this.vx) > 22 && this.grounded;
+    const swing = isMoving ? Math.sin(this.animTime) * (this.crouching ? 0.45 : 0.85) : 0;
+    const bob = isMoving ? Math.abs(Math.cos(this.animTime)) * (this.crouching ? 2 : 4) : Math.sin(this.animTime * 0.5) * 1.5;
+
+    const hipY = this.crouching ? -24 : -32;
+    const torsoTopY = this.crouching ? -42 : -56;
+    const neckY = torsoTopY - 2;
+    const headY = neckY - 12;
+
+    this._drawLimb(ctx, -4, hipY, -swing * 0.9 - (this.crouching ? 0.65 : 0), this.crouching ? 16 : 26, 8, p.clothIndigo, p.batikGold);
+    this._drawLimb(ctx, -5, torsoTopY + 6, swing * 0.7, 20, 7, p.skinShadow, p.outline);
+
+    ctx.fillStyle = p.clothBlue;
+    ctx.strokeStyle = p.outline;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-13, torsoTopY, 26, hipY - torsoTopY + 6, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = p.batikGold;
+    ctx.fillRect(-12, hipY - 4, 24, 6);
+
+    ctx.fillStyle = p.skinShadow;
+    ctx.fillRect(-5, neckY - 5, 10, 8);
+    ctx.strokeRect(-5, neckY - 5, 10, 8);
+
+    ctx.save();
+    ctx.translate(0, headY - bob * 0.5);
+    ctx.rotate(this.crouching ? 0.12 : -swing * 0.06);
+    ctx.fillStyle = p.skin;
+    ctx.beginPath();
+    ctx.roundRect(-13, -15, 26, 24, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = p.outline;
+    ctx.fillRect(4, -5, 4, 5);
+    ctx.fillRect(3, -9, 6, 2);
+
+    ctx.fillStyle = p.terracotta;
+    ctx.beginPath();
+    ctx.roundRect(-14, -17, 28, 8, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    this._drawLimb(ctx, 4, hipY, swing * 0.9 + (this.crouching ? 0.55 : 0), this.crouching ? 16 : 26, 8, p.clothBlue, p.batikGold);
+
+    let armAngle = -swing * 0.75;
+    if (this.punchTimer > 0) {
+      armAngle = -1.55;
+    } else if (this.crouching) {
+      armAngle = 0.55;
+    }
+    this._drawLimb(ctx, 4, torsoTopY + 6, armAngle, this.punchTimer > 0 ? 28 : 20, 7, p.skin, p.outline);
+
+    if (this.punchTimer > 0) {
+      ctx.fillStyle = '#ffe29a';
+      ctx.strokeStyle = p.outline;
+      ctx.beginPath();
+      ctx.arc(32, torsoTopY + 8, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  _drawLimb(ctx, x, y, angle, length, thickness, color, footColor) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = CONFIG.palette.outline;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-thickness / 2, 0, thickness, length, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = footColor;
+    ctx.beginPath();
+    ctx.roundRect(-thickness / 2, length - 5, thickness + 5, 7, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
