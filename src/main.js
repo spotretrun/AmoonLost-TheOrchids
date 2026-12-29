@@ -142,11 +142,12 @@ btnAudio.onclick=()=>{const on=sound.toggle();btnAudio.textContent=`SFX: ${on?'O
 window.addEventListener('keydown',e=>{if(e.code==='KeyB')placeBlock();});
 canvas.addEventListener('pointerdown',e=>{
  if(items[selected].id!=='block'||state!=='playing')return;
+ e.preventDefault();
  const rect=canvas.getBoundingClientRect();
  const sx=(e.clientX-rect.left)*CONFIG.viewWidth/rect.width;
  const sy=(e.clientY-rect.top)*CONFIG.viewHeight/rect.height;
  const wx=(sx-CONFIG.viewWidth/2)/zoom+CONFIG.viewWidth/2+cameraX;
- const wy=(sy-CONFIG.viewHeight/2)/zoom+CONFIG.viewHeight/2;
+ const wy=(sy-CONFIG.viewHeight/2)/zoom+CONFIG.viewHeight/2+cameraY;
  placeBlock(wx,wy);
 });
 setupAim();renderSlots();resetGame();requestAnimationFrame(loop);
