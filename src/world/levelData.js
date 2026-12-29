@@ -1,12 +1,10 @@
 export const LEVEL_DATA = {
-  width: 3100,
+  width: 2880,
   spawn: { x: 120, y: 360 },
-  goal: { x: 2940, y: 348, width: 84, height: 112 },
+  goal: { x: 2760, y: 348, width: 84, height: 112 },
 
   platforms: [
-    { x: 0, y: 460, w: 960, h: 120, kind: 'ground' },
-    { x: 1100, y: 460, w: 860, h: 120, kind: 'ground' },
-    { x: 2100, y: 460, w: 1000, h: 120, kind: 'ground' },
+    { x: 0, y: 460, w: 2880, h: 180, kind: 'ground' },
     { x: 360, y: 350, w: 160, h: 28, kind: 'wood' },
     { x: 640, y: 270, w: 170, h: 28, kind: 'wood' },
     { x: 1260, y: 345, w: 180, h: 28, kind: 'wood' },
