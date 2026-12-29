@@ -20,6 +20,8 @@ export class Player {
     this.animTime = 0;
     this.squashX = 1;
     this.squashY = 1;
+    this.dashGhosts = [];
+    this.ghostCaptureTimer = 0;
   }
 
   get height() {
@@ -148,10 +150,54 @@ export class Player {
 
     const speedRatio = Math.min(1, Math.abs(this.vx) / CONFIG.player.moveSpeed);
     this.animTime += dt * (2.5 + speedRatio * 10);
+
+    // Dash afterimages: capture the character pose briefly while dashing.
+    this.dashGhosts = this.dashGhosts.filter((ghost) => {
+      ghost.life -= dt;
+      return ghost.life > 0;
+    });
+    if (this.dashTimer > 0) {
+      this.ghostCaptureTimer -= dt;
+      if (this.ghostCaptureTimer <= 0) {
+        this.dashGhosts.push({
+          x: this.x, y: this.y, facing: this.facing,
+          crouching: this.crouching, squashX: this.squashX,
+          squashY: this.squashY, animTime: this.animTime,
+          life: 0.19, maxLife: 0.19,
+        });
+        this.ghostCaptureTimer = 0.035;
+      }
+    } else {
+      this.ghostCaptureTimer = 0;
+    }
   }
 
-  draw(ctx, cameraX) {
+  draw(ctx, cameraX, skipGhosts = false) {
     if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 16) % 2 === 0) return;
+
+    // Draw fading copies behind the live character during and just after dash.
+    if (!skipGhosts && this.dashGhosts.length) {
+      const current = {
+        x: this.x, y: this.y, facing: this.facing,
+        crouching: this.crouching, squashX: this.squashX,
+        squashY: this.squashY, animTime: this.animTime,
+      };
+      for (const ghost of this.dashGhosts) {
+        const alpha = Math.max(0, ghost.life / ghost.maxLife) * 0.30;
+        this.x = ghost.x;
+        this.y = ghost.y;
+        this.facing = ghost.facing;
+        this.crouching = ghost.crouching;
+        this.squashX = ghost.squashX;
+        this.squashY = ghost.squashY;
+        this.animTime = ghost.animTime;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        this.draw(ctx, cameraX, true);
+        ctx.restore();
+      }
+      Object.assign(this, current);
+    }
 
     const p = CONFIG.palette;
     const sx = Math.round(this.x - cameraX);
