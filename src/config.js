@@ -33,7 +33,7 @@ export const CONFIG = {
     jumpVelocity: -700,
     dashSpeed: 760,
     dashDuration: 0.16,
-    dashCooldown: 0.65,
+    dashCooldown: 3.0,
     punchDuration: 0.22,
     punchCooldown: 0.34,
     invulnDuration: 1.0,
