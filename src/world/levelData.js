@@ -5,17 +5,17 @@ export const LEVEL_DATA = {
 
   platforms: [
     { x: -12000, y: 460, w: 36000, h: 4000, kind: 'ground' },
-    { x: 360, y: 350, w: 160, h: 28, kind: 'wood' },
-    { x: 640, y: 270, w: 170, h: 28, kind: 'wood' },
-    { x: 1260, y: 345, w: 180, h: 28, kind: 'wood' },
-    { x: 1580, y: 265, w: 180, h: 28, kind: 'wood' },
-    { x: 2320, y: 340, w: 190, h: 28, kind: 'wood' },
-    { x: 3100, y: 360, w: 190, h: 28, kind: 'wood' },
-    { x: 3850, y: 285, w: 210, h: 28, kind: 'wood' },
-    { x: 4650, y: 355, w: 220, h: 28, kind: 'wood' },
-    { x: 5450, y: 275, w: 200, h: 28, kind: 'wood' },
-    { x: 6250, y: 345, w: 230, h: 28, kind: 'wood' },
-    { x: 7200, y: 285, w: 220, h: 28, kind: 'wood' },
+    { x: 360, y: 350, w: 160, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 640, y: 270, w: 170, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 1260, y: 345, w: 180, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 1580, y: 265, w: 180, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 2320, y: 340, w: 190, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 3100, y: 360, w: 190, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 3850, y: 285, w: 210, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 4650, y: 355, w: 220, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 5450, y: 275, w: 200, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 6250, y: 345, w: 230, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 7200, y: 285, w: 220, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
   ],
 
   coins: [
