@@ -58,15 +58,15 @@ export class Renderer {
       const x = Math.round(plat.x - cameraX);
       const y = Math.round(plat.y);
 
-      ctx.fillStyle = plat.kind === 'ground' ? p.soilBody : '#c78c52';
+      ctx.fillStyle = plat.kind === 'placed' ? '#929ba7' : (plat.kind === 'ground' ? p.soilBody : '#c78c52');
       ctx.strokeStyle = p.outline;
       ctx.lineWidth = 3;
       ctx.fillRect(x, y, plat.w, plat.h);
       ctx.strokeRect(x, y, plat.w, plat.h);
 
-      ctx.fillStyle = plat.kind === 'ground' ? p.soilTop : p.batikGold;
-      ctx.fillRect(x, y, plat.w, 11);
-      ctx.strokeRect(x, y, plat.w, 11);
+      ctx.fillStyle = plat.kind === 'placed' ? '#c5cbd2' : (plat.kind === 'ground' ? p.soilTop : p.batikGold);
+      ctx.fillRect(x, y, plat.w, plat.kind === 'placed' ? 8 : 11);
+      ctx.strokeRect(x, y, plat.w, plat.kind === 'placed' ? 8 : 11);
     }
 
     for (const cp of level.checkpoints) {
