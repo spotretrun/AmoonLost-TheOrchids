@@ -1,12 +1,13 @@
-# AmoonLost'TheOrchids — Major Update (Revised)
+# AmoonLost'TheOrchids — Revised v4 (2.5D Depth Lane + Wood Collision)
 
 HTML5 Canvas platformer, Vanilla JavaScript ES modules.
 
-## Revisi Terbaru
-1. **Penghapusan Efek Visual Angin**: Seluruh garis dan efek angin saat dash maupun jump telah dihapus dari sistem animasi karakter. Partikel debu lari, dash, dan mendarat tetap dipertahankan.
-2. **Rasio Layar 16:9 Responsif**: Menjaga proporsi aspek 16:9 tanpa distorsi pada perangkat mobile dengan mekanisme letterboxing/pillarboxing otomatis.
-3. **Penyempurnaan Animasi Berjalan**: Koordinasi ayunan tangan dan kaki berlawanan fase, gerakan naik-turun badan (bobbing), serta transisi halus antar animasi (idle, walk, run, jump, land).
-4. **Geometri Karakter Pixel Art**: Struktur tubuh lebih tegas dan geometris (kotak), detail bahu, lipatan/tekstur hoodie, lengan/tangan, kaki/sepatu proporsional, serta outline tegas.
-5. **Penataan Ulang Kontrol Mobile**: Tombol aksi (Punch, Dash, Crouch, Jump) di kanan bawah, analog virtual kiri bawah diperbesar, jarak aman dari tepi layar (safe-area), serta pelacakan multi-touch `pointerId` tanpa konflik input.
-6. **Sistem Kedalaman Karakter (Depth Scaling)**: Ukuran visual karakter berubah secara halus berdasarkan posisi vertikal tanpa mengubah kecepatan gerak atau collision.
-7. **Sistem Bayangan & Pijakan**: Bayangan mengikuti posisi karakter tepat pada permukaan tanah atau platform terdekat, dengan ukuran dan transparansi proporsional terhadap depth scaling dan ketinggian.
+## Pembaruan v4
+- **Depth Lane Aktif untuk Platform `wood`**:
+  - Setiap platform `wood` memiliki rentang kedalaman (`depthMin`, `depthMax`) atau jalur kedalaman aktif (`depthZ`).
+  - Jika pemain berpijak pada `wood` lalu menggeser `depthZ` keluar dari batas `wood` (misalnya ke atas/jauh), pemain akan melepaskan pijakan `wood` tersebut dan jatuh ke tanah/platform di bawahnya.
+  - Saat `depthZ` berada di depan/bawah (`arrowDown` / dekat) dan ada `wood` di atas kepala pada jalur kedalaman yang sama, `wood` tetap menjadi penghalang (ceiling/head-bump collision) sehingga lompatan pemain terblokir.
+- **Visual Tanah & Latar Bawah**:
+  - Pijakan tanah (`ground`) digambar naik mengikuti `depthOffsetY` dan diperpanjang ke bawah agar menutup sudut bawah background tanpa celah saat `depthZ` digeser ke atas (`arrowUp`).
+- **Kontrol Keyboard & Analog**:
+  - Mendukung `ArrowUp` / `ArrowDown` (atau analog kiri atas/bawah) untuk mengubah `depthZ` secara halus, tetap menjaga `Space` / `W` untuk lompat dan `S` untuk jongkok.
