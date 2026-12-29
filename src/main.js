@@ -62,14 +62,14 @@ function placeBlock(targetX=null,targetY=null){
  const cx=Math.floor(tx/48)*48, cy=Math.floor(ty/48)*48;
  const b={x:cx,y:cy,w:48,h:48,kind:'placed',hp:3,maxHp:3};
  const centerX=b.x+24,centerY=b.y+24;
- // Keep the complete tile inside the footprint of an existing platform/terrain.
- // This prevents half-blocks from hanging outside the walkable/solid area.
- const host=level.platforms.find(p =>
-   p.kind!=='placed' &&
-   b.x >= p.x-0.01 && b.x+b.w <= p.x+p.w+0.01 &&
-   b.y >= p.y-0.01 && b.y+b.h <= p.y+p.h+0.01
+ // Blocks may be placed in open air anywhere within the level bounds.
+ // They must NOT overlap the solid body of existing terrain/platforms.
+ const worldW = level.width ?? CONFIG.worldWidth ?? 3100;
+ if (b.x < 0 || b.x + b.w > worldW || b.y < 0 || b.y + b.h > CONFIG.viewHeight + 480) return;
+ const insideTerrain = level.platforms.some(p =>
+   p.kind !== 'placed' && overlaps(p,b)
  );
- if(!host)return;
+ if (insideTerrain) return;
  // Reach is limited to roughly 2.5 blocks from the player's body.
  const reach=Math.hypot(centerX-player.x,centerY-(player.y-player.height*.45));
  if(reach>132)return;
