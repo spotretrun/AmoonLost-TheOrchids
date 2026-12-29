@@ -150,10 +150,16 @@ export class InputManager {
     return x;
   }
 
+  getDepthInput() {
+    if (this.analog.active && Math.abs(this.analog.y) > 0.22) {
+      return Math.max(-1, Math.min(1, this.analog.y));
+    }
+    return 0;
+  }
+
   isCrouching() {
-    const analogDown = this.analog.active && this.analog.y > 0.58;
     const keyDown = this.keys.has('KeyS') || this.keys.has('ArrowDown');
-    return this.actions.crouch || analogDown || keyDown;
+    return this.actions.crouch || keyDown;
   }
 
   consumePressed() {
