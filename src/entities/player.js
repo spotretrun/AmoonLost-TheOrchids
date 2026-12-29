@@ -10,6 +10,7 @@ export class Player {
     this.hp = CONFIG.player.maxHp;
     this.maxHp = CONFIG.player.maxHp;
     this.grounded = false;
+    this.airJumpsUsed = 0;
     this.crouching = false;
     this.dashTimer = 0;
     this.dashCooldown = 0;
@@ -79,14 +80,16 @@ export class Player {
 
     this.crouching = wantsCrouch && this.dashTimer <= 0;
 
-    if (pressed.jump && this.grounded) {
+    if (pressed.jump && (this.grounded || this.airJumpsUsed < 1)) {
+      if (!this.grounded) this.airJumpsUsed += 1;
+      else this.airJumpsUsed = 0;
       this.vy = CONFIG.player.jumpVelocity;
       this.grounded = false;
       this.crouching = false;
       this.squashX = 0.78;
       this.squashY = 1.26;
       sound.jump();
-      particles.burst(this.x, this.y, '#fff3db', 7);
+      particles.burst(this.x, this.y, this.airJumpsUsed ? '#8de5ff' : '#fff3db', 7);
     }
 
     if (pressed.dash && this.dashCooldown <= 0 && this.dashTimer <= 0) {
@@ -142,6 +145,7 @@ export class Player {
         this.y = p.y;
         this.vy = 0;
         this.grounded = true;
+        this.airJumpsUsed = 0;
       }
     }
 
