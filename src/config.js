@@ -6,11 +6,12 @@ export const CONFIG = {
   maxFallSpeed: 920,
 
   depth: {
-    minScale: 0.86,
-    maxScale: 1.14,
+    minScale: 0.78,
+    maxScale: 1.18,
     smoothSpeed: 10,
-    minY: 260,
-    maxY: 540,
+    laneTopOffset: -36,
+    laneBottomOffset: 28,
+    moveSpeed: 0.85,
     shadowBaseWidth: 34,
     shadowBaseHeight: 10,
     shadowMinAlpha: 0.16,

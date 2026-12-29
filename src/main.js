@@ -52,6 +52,7 @@ let blocks = [];
 let zoom = 1;
 let aim = { x: 1, y: 0, active: false };
 let fireClock = 0;
+let depthZ = 0.65;
 let depthScale = 1;
 
 function resetGame() {
@@ -67,7 +68,8 @@ function resetGame() {
   blocks = [];
   fireClock = 0;
   screenShake = 0;
-  depthScale = 1;
+  depthZ = 0.65;
+  depthScale = CONFIG.depth.minScale + (CONFIG.depth.maxScale - CONFIG.depth.minScale) * depthZ;
   syncHud();
 }
 
@@ -133,7 +135,6 @@ function setInventory(open) {
 $('bag-button').addEventListener('click', () => setInventory(!inventoryOpen));
 $('inventory-close').addEventListener('click', () => setInventory(false));
 
-// Pinch gesture zoom
 let pinchDistance = 0;
 let pinchZoom = 1;
 const gameWrap = $('game-wrap');
@@ -237,10 +238,18 @@ function getSupportSurfaceY() {
 
 function updateDepthScale(dt) {
   const d = CONFIG.depth;
-  const t = Math.max(0, Math.min(1, (player.y - d.minY) / Math.max(1, d.maxY - d.minY)));
-  const target = d.minScale + (d.maxScale - d.minScale) * t;
+  const depthInput = input.getDepthInput();
+  if (player.grounded && Math.abs(depthInput) > 0.05) {
+    depthZ = Math.max(0, Math.min(1, depthZ + depthInput * d.moveSpeed * dt));
+  }
+  const target = d.minScale + (d.maxScale - d.minScale) * depthZ;
   const alpha = 1 - Math.exp(-d.smoothSpeed * dt);
   depthScale += (target - depthScale) * alpha;
+}
+
+function getDepthOffsetY() {
+  const d = CONFIG.depth;
+  return d.laneTopOffset + (d.laneBottomOffset - d.laneTopOffset) * depthZ;
 }
 
 function placeBlock(targetX = null, targetY = null) {
@@ -436,15 +445,16 @@ function render() {
   renderer.drawWorld(level, 0, time);
   for (const e of enemies) e.draw(ctx, 0);
 
-  // Bayangan pijakan mengikuti depthScale dan jarak ke permukaan
+  // Bayangan pijakan ikut bergerak atas-bawah sesuai depthZ
   const surfaceY = getSupportSurfaceY();
+  const depthOffsetY = getDepthOffsetY();
   const heightGap = Math.max(0, surfaceY - player.y);
   const gapRatio = 1 - heightGap / 260;
-  renderer.drawShadow(player.x, surfaceY, depthScale, gapRatio, CONFIG.depth);
+  renderer.drawShadow(player.x, surfaceY + depthOffsetY, depthScale, gapRatio, CONFIG.depth);
 
-  // Depth scaling visual karakter tanpa mengubah hitbox maupun kecepatan
+  // Karakter ikut naik/turun sesuai depthZ & skala berubah halus
   ctx.save();
-  ctx.translate(player.x, player.y);
+  ctx.translate(player.x, player.y + depthOffsetY);
   ctx.scale(depthScale, depthScale);
   ctx.translate(-player.x, -player.y);
   player.weaponVisible = items[selected].id === 'gun';
