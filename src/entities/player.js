@@ -17,6 +17,8 @@ export class Player {
     this.punchTimer = 0;
     this.punchCooldown = 0;
     this.punchHitIds = new Set();
+    this.punchDirX = 1;
+    this.punchDirY = 0;
     this.invulnTimer = 0;
     this.animTime = 0;
     this.squashX = 1;
@@ -46,11 +48,13 @@ export class Player {
 
   getPunchHitbox() {
     if (this.punchTimer <= 0) return null;
-    const reach = 46;
-    const h = this.crouching ? 26 : 36;
-    const y = this.y - (this.crouching ? 32 : 52);
-    const x = this.facing === 1 ? this.x + 8 : this.x - 8 - reach;
-    return { x, y, w: reach, h };
+    const reach = 48, thickness = 30;
+    const cx = this.x + this.punchDirX * (reach * 0.55);
+    const cy = this.y - this.height * 0.62 + this.punchDirY * (reach * 0.55);
+    // Axis-aligned hit area follows the captured analog direction.
+    const halfW = Math.abs(this.punchDirX) * reach * 0.5 + Math.abs(this.punchDirY) * thickness * 0.5;
+    const halfH = Math.abs(this.punchDirY) * reach * 0.5 + Math.abs(this.punchDirX) * thickness * 0.5;
+    return { x: cx-halfW, y: cy-halfH, w: Math.max(18,halfW*2), h: Math.max(18,halfH*2) };
   }
 
   takeDamage(amount, sourceX, sound) {
@@ -67,7 +71,7 @@ export class Player {
     return true;
   }
 
-  update(dt, input, level, sound, particles) {
+  update(dt, input, level, sound, particles, aimDirection = null) {
     const moveX = input.getMoveX();
     const wantsCrouch = input.isCrouching();
     const pressed = input.consumePressed();
@@ -110,6 +114,13 @@ export class Player {
       this.punchTimer = CONFIG.player.punchDuration;
       this.punchCooldown = CONFIG.player.punchCooldown;
       this.punchHitIds.clear();
+      // Snapshot the analog aim at the instant the punch starts.
+      let dx = aimDirection?.active ? aimDirection.x : (moveX || this.facing);
+      let dy = aimDirection?.active ? aimDirection.y : 0;
+      const magnitude = Math.hypot(dx,dy) || 1;
+      this.punchDirX = dx/magnitude;
+      this.punchDirY = dy/magnitude;
+      if (Math.abs(this.punchDirX) > 0.18) this.facing = this.punchDirX > 0 ? 1 : -1;
       sound.punch();
     }
 
@@ -266,19 +277,36 @@ export class Player {
 
     let armAngle = -swing * 0.75;
     if (this.punchTimer > 0) {
-      armAngle = -1.55;
+      const localX = this.punchDirX * this.facing;
+      armAngle = Math.atan2(this.punchDirY, localX) - Math.PI/2;
     } else if (this.crouching) {
       armAngle = 0.55;
     }
-    this._drawLimb(ctx, 4, torsoTopY + 6, armAngle, this.punchTimer > 0 ? 28 : 20, 7, p.skin, p.outline);
+    const punchReach = this.punchTimer > 0 ? 32 : 20;
+    this._drawLimb(ctx, 4, torsoTopY + 6, armAngle, punchReach, 7, p.skin, p.outline);
 
     if (this.punchTimer > 0) {
+      const localX = this.punchDirX * this.facing;
+      const fistX = 4 + Math.cos(armAngle + Math.PI/2) * punchReach;
+      const fistY = torsoTopY + 6 + Math.sin(armAngle + Math.PI/2) * punchReach;
       ctx.fillStyle = '#ffe29a';
       ctx.strokeStyle = p.outline;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(32, torsoTopY + 8, 11, 0, Math.PI * 2);
+      ctx.arc(fistX, fistY, 10, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      // Small impact streaks emphasize the directional punch animation.
+      ctx.globalAlpha = Math.max(0.25, this.punchTimer / CONFIG.player.punchDuration);
+      ctx.strokeStyle = '#fff3db';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(fistX - 5, fistY - 8);
+      ctx.lineTo(fistX - 13, fistY - 13);
+      ctx.moveTo(fistX - 8, fistY + 1);
+      ctx.lineTo(fistX - 18, fistY + 1);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
 
     // Tool-use hand animation and a small stylized fictional blaster.

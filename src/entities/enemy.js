@@ -38,19 +38,36 @@ export class Enemy {
     }
   }
 
-  update(dt) {
+  update(dt, blocks = []) {
     if (!this.alive) return;
     this.animTime += dt * 7;
     this.hitFlash = Math.max(0, this.hitFlash - dt);
 
-    this.x += this.dir * this.speed * dt;
-    if (this.x <= this.minX) {
-      this.x = this.minX;
+    const halfW = this.width / 2;
+    const previousX = this.x;
+    let nextX = this.x + this.dir * this.speed * dt;
+    // Patrol bounds first.
+    if (nextX <= this.minX) {
+      nextX = this.minX;
       this.dir = 1;
-    } else if (this.x >= this.maxX) {
-      this.x = this.maxX;
+    } else if (nextX >= this.maxX) {
+      nextX = this.maxX;
       this.dir = -1;
     }
+    // Sandbox blocks are solid walls for enemies too.
+    const currentBox = this.bounds;
+    const proposedBox = { x: nextX-halfW, y: currentBox.y, w: this.width, h: this.height };
+    const wall = blocks.find(block => {
+      const verticalOverlap = proposedBox.y < block.y+block.h && proposedBox.y+proposedBox.h > block.y;
+      const horizontalOverlap = proposedBox.x < block.x+block.w && proposedBox.x+proposedBox.w > block.x;
+      return verticalOverlap && horizontalOverlap;
+    });
+    if (wall) {
+      if (this.dir > 0) nextX = wall.x-halfW-0.5;
+      else nextX = wall.x+wall.w+halfW+0.5;
+      this.dir *= -1;
+    }
+    this.x = Math.max(this.minX,Math.min(this.maxX,nextX));
   }
 
   draw(ctx, cameraX) {
