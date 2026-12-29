@@ -115,7 +115,7 @@ function update(dt){
    }
   }
  }
- for(const e of enemies){e.update(dt,blocks);if(!e.alive)continue;if(punch&&overlaps(punch,e.bounds)&&!player.punchHitIds.has(e.id)){player.punchHitIds.add(e.id);e.damage(1,player.facing,particles);score+=e.alive?25:150;sound.hitEnemy();}if(overlaps(pb,e.bounds))player.takeDamage(1,e.x,sound);}
+ for(const e of enemies){e.update(dt,blocks,player);if(!e.alive)continue;if(punch&&overlaps(punch,e.bounds)&&!player.punchHitIds.has(e.id)){player.punchHitIds.add(e.id);e.damage(1,player.facing,particles);score+=e.alive?25:150;sound.hitEnemy();}if(overlaps(pb,e.bounds))player.takeDamage(1,e.x,sound);}
  // Aim stick continuously emits abstract game projectiles while held.
  fireClock-=dt;
  if(aim.active&&items[selected].id==='gun'&&fireClock<=0){bullets.push({x:player.x+player.facing*28,y:player.y-player.height*.58,vx:aim.x*680,vy:aim.y*680,life:1.4});player.shootRecoil=.18;fireClock=.16;}
@@ -127,7 +127,7 @@ function update(dt){
  const g=level.goal;if(player.x>g.x&&player.x<g.x+g.width&&Math.abs(player.y-(g.y+g.height))<120){state='win';score+=300;sound.win();showOverlay('MENANG!',`Skor akhir: ${score} | Koin: ${coins}`,'MAIN LAGI');}
  particles.update(dt);
  // Camera stays centered on player, clamped at level edges.
- cameraX=player.x-CONFIG.viewWidth/2;cameraY=player.y-CONFIG.viewHeight/2;
+ cameraX=Math.max(0,Math.min(level.width-CONFIG.viewWidth,player.x-CONFIG.viewWidth/2));cameraY=Math.max(0,Math.min(120,player.y-CONFIG.viewHeight/2));
  syncHud();
 }
 function render(){
