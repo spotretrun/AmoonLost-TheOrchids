@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>AmoonLost'TheOrchids</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
@@ -31,23 +31,32 @@
     <div id="aim-zone" aria-label="Analog bidik dan tembak">
       <div id="aim-base"><div id="aim-stick"></div></div><span>TEMBAK / BIDIK</span>
     </div>
+
     <div id="action-zone">
-      <button class="act-btn" id="btn-crouch" data-action="crouch">JONGKOK<small>S/↓</small></button>
-      <button class="act-btn" id="btn-dash" data-action="dash">DASH<small>SHIFT/K</small></button>
       <button class="act-btn" id="btn-punch" data-action="punch">PUNCH<small>J/Z</small></button>
-      <button class="act-btn primary" id="btn-jump" data-action="jump">LOMPAT<small>SPACE/W</small></button>
+      <button class="act-btn" id="btn-dash" data-action="dash">DASH<small>SHIFT/K</small></button>
+      <button class="act-btn" id="btn-crouch" data-action="crouch">CROUCH<small>S/↓</small></button>
+      <button class="act-btn primary" id="btn-jump" data-action="jump">JUMP<small>SPACE/W</small></button>
     </div>
 
-    <div id="hotbar"><div id="hotbar-slots"></div><button id="bag-button" aria-label="Buka tas">🎒</button></div>
-    <div id="inventory-panel" aria-hidden="true"><div class="inventory-window">
-      <header><strong>TAS / INVENTORY</strong><button id="inventory-close">✕</button></header>
-      <p>Pilih item untuk memasang ke hotbar. Inventory lanjutan berisi 32 slot.</p><div id="inventory-grid"></div>
-    </div></div>
+    <div id="hotbar">
+      <div id="hotbar-slots"></div>
+      <button id="bag-button" aria-label="Buka tas">🎒</button>
+    </div>
+
+    <div id="inventory-panel" aria-hidden="true">
+      <div class="inventory-window">
+        <header><strong>TAS / INVENTORY</strong><button id="inventory-close">✕</button></header>
+        <p>Pilih item untuk memasang ke hotbar. Inventory lanjutan berisi 32 slot.</p>
+        <div id="inventory-grid"></div>
+      </div>
+    </div>
+
     <div id="overlay" class="visible">
       <div class="card">
         <h1 id="overlay-title">AMOONLOST'THEORCHIDS</h1>
         <p id="overlay-sub">
-          Platformer 2D Nusantara dengan karakter ber-engsel, analog virtual,
+          Platformer 2D Nusantara dengan karakter pixel art, analog virtual,
           jongkok sambil jalan, dash, pukul, dan musuh folklor.
         </p>
         <button class="play-btn" id="btn-start">MULAI BERMAIN</button>
