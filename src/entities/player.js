@@ -290,6 +290,7 @@ export class Player {
       this._drawLimb(ctx, 0, 0, -0.9, 22, 7, p.skin, p.outline);
       ctx.restore();
     }
+    if (this.weaponVisible) {
     ctx.save();
     ctx.translate(10 - this.shootRecoil * 5, torsoTopY + 10);
     ctx.fillStyle = '#394655';
@@ -303,6 +304,7 @@ export class Player {
     ctx.fillStyle = '#202936';
     ctx.fillRect(5, 4, 7, 10);
     ctx.restore();
+    }
 
     ctx.restore();
   }
