@@ -62,6 +62,14 @@ function placeBlock(targetX=null,targetY=null){
  const cx=Math.floor(tx/48)*48, cy=Math.floor(ty/48)*48;
  const b={x:cx,y:cy,w:48,h:48,kind:'placed',hp:3,maxHp:3};
  const centerX=b.x+24,centerY=b.y+24;
+ // Keep the complete tile inside the footprint of an existing platform/terrain.
+ // This prevents half-blocks from hanging outside the walkable/solid area.
+ const host=level.platforms.find(p =>
+   p.kind!=='placed' &&
+   b.x >= p.x-0.01 && b.x+b.w <= p.x+p.w+0.01 &&
+   b.y >= p.y-0.01 && b.y+b.h <= p.y+p.h+0.01
+ );
+ if(!host)return;
  // Reach is limited to roughly 2.5 blocks from the player's body.
  const reach=Math.hypot(centerX-player.x,centerY-(player.y-player.height*.45));
  if(reach>132)return;
@@ -86,7 +94,7 @@ function update(dt){
  // Inventory keeps the world running in slow motion rather than pausing it.
  if(inventoryOpen) dt *= 0.16;
  time+=dt;
- player.update(dt,input,level,sound,particles);
+ player.update(dt,input,level,sound,particles,aim);
  // Solid side collision against player-built blocks; vertical landing remains handled below.
  const solids=blocks;
  for(const b of solids){
@@ -106,7 +114,7 @@ function update(dt){
    }
   }
  }
- for(const e of enemies){e.update(dt);if(!e.alive)continue;if(punch&&overlaps(punch,e.bounds)&&!player.punchHitIds.has(e.id)){player.punchHitIds.add(e.id);e.damage(1,player.facing,particles);score+=e.alive?25:150;sound.hitEnemy();}if(overlaps(pb,e.bounds))player.takeDamage(1,e.x,sound);}
+ for(const e of enemies){e.update(dt,blocks);if(!e.alive)continue;if(punch&&overlaps(punch,e.bounds)&&!player.punchHitIds.has(e.id)){player.punchHitIds.add(e.id);e.damage(1,player.facing,particles);score+=e.alive?25:150;sound.hitEnemy();}if(overlaps(pb,e.bounds))player.takeDamage(1,e.x,sound);}
  // Aim stick continuously emits abstract game projectiles while held.
  fireClock-=dt;
  if(aim.active&&items[selected].id==='gun'&&fireClock<=0){bullets.push({x:player.x+player.facing*28,y:player.y-player.height*.58,vx:aim.x*680,vy:aim.y*680,life:1.4});player.shootRecoil=.18;fireClock=.16;}
@@ -131,7 +139,18 @@ function render(){
  renderer.drawWorld(level,0,time);
  for(const e of enemies)e.draw(ctx,0);
  player.weaponVisible=items[selected].id==='gun';
- player.draw(ctx,0);particles.draw(ctx,0);
+ player.draw(ctx,0);
+ // Player nameplate follows the character in world coordinates.
+ ctx.save();
+ ctx.font='bold 15px system-ui, sans-serif';
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.lineWidth=4;ctx.strokeStyle='rgba(36,25,43,.9)';
+ ctx.fillStyle='#fff3db';
+ const nameY=player.y-player.height-23;
+ ctx.strokeText('amoon',player.x,nameY);
+ ctx.fillText('amoon',player.x,nameY);
+ ctx.restore();
+ particles.draw(ctx,0);
  for(const b of bullets){ctx.fillStyle='#ffe18a';ctx.beginPath();ctx.arc(b.x,b.y,5,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
