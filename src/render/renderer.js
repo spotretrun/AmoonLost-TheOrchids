@@ -59,7 +59,7 @@ export class Renderer {
       const y = Math.round(plat.y);
 
       if (plat.kind === 'ground') {
-        ctx.fillStyle='#9a6549';ctx.fillRect(x,y,plat.w,plat.h);
+        ctx.fillStyle='#9a6549';ctx.fillRect(x,y,plat.w,Math.max(plat.h,CONFIG.viewHeight-y+2400));
         ctx.fillStyle='#6fa77c';ctx.fillRect(x,y,plat.w,17);
         ctx.fillStyle='#b7c98a';ctx.fillRect(x,y,plat.w,5);
         for(let tx=Math.floor(x/48)*48;tx<x+plat.w;tx+=48){ctx.fillStyle='#527e61';ctx.fillRect(tx+5,y+10,8,4);ctx.fillRect(tx+27,y+7,5,5);ctx.fillStyle='#80513f';ctx.fillRect(tx+8,y+34,9,5);ctx.fillRect(tx+30,y+61,7,4);ctx.fillRect(tx+19,y+94,10,5);}
