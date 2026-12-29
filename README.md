@@ -50,3 +50,9 @@ Pastikan `src/audio`, `src/input`, `src/world`, `src/entities`, dan `src/render`
 - Slot ketiga berisi tangan kosong; tombol PUNCH tetap tersedia.
 - Dash diperpanjang dan afterimage/shadow dash tetap dipertahankan.
 \n\n## Update: Block, player name, enemy collision, and punch direction\n- Block placement requires the full 48x48 block to fit inside an existing platform footprint.\n- The player nameplate `amoon` is rendered above the player and follows camera movement.\n- Enemies collide with placed Sandbox blocks and reverse direction at the wall.\n- Punch direction is captured from the aim analog and the arm/fist animation follows that direction.\n\n\n## Correction: Sandbox block placement\n- Blocks can now be placed in open air within the level bounds.\n- Placement is rejected only when the tile overlaps existing terrain/platform geometry, another placed block, or the player, or exceeds reach/world bounds.\n
+
+## World and animation update
+- Continuous 2,880px ground strip with no lethal gaps and pixel-art grass/soil texture.
+- Goal moved to the end of the shorter route.
+- Air-crouch ground slam with dust, enemy knockback, squash impact, and camera shake.
+- Enhanced running bounce/jiggle and dash body rotation.
