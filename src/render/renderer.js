@@ -58,15 +58,13 @@ export class Renderer {
       const x = Math.round(plat.x - cameraX);
       const y = Math.round(plat.y);
 
-      ctx.fillStyle = plat.kind === 'placed' ? '#929ba7' : (plat.kind === 'ground' ? p.soilBody : '#c78c52');
-      ctx.strokeStyle = p.outline;
-      ctx.lineWidth = 3;
-      ctx.fillRect(x, y, plat.w, plat.h);
-      ctx.strokeRect(x, y, plat.w, plat.h);
-
-      ctx.fillStyle = plat.kind === 'placed' ? '#c5cbd2' : (plat.kind === 'ground' ? p.soilTop : p.batikGold);
-      ctx.fillRect(x, y, plat.w, plat.kind === 'placed' ? 8 : 11);
-      ctx.strokeRect(x, y, plat.w, plat.kind === 'placed' ? 8 : 11);
+      if (plat.kind === 'ground') {
+        ctx.fillStyle='#9a6549';ctx.fillRect(x,y,plat.w,plat.h);
+        ctx.fillStyle='#6fa77c';ctx.fillRect(x,y,plat.w,17);
+        ctx.fillStyle='#b7c98a';ctx.fillRect(x,y,plat.w,5);
+        for(let tx=Math.floor(x/48)*48;tx<x+plat.w;tx+=48){ctx.fillStyle='#527e61';ctx.fillRect(tx+5,y+10,8,4);ctx.fillRect(tx+27,y+7,5,5);ctx.fillStyle='#80513f';ctx.fillRect(tx+8,y+34,9,5);ctx.fillRect(tx+30,y+61,7,4);ctx.fillRect(tx+19,y+94,10,5);}
+        ctx.strokeStyle=p.outline;ctx.lineWidth=3;ctx.strokeRect(x,y,plat.w,plat.h);
+      } else {ctx.fillStyle=plat.kind==='placed'?'#929ba7':'#c78c52';ctx.strokeStyle=p.outline;ctx.lineWidth=3;ctx.fillRect(x,y,plat.w,plat.h);ctx.strokeRect(x,y,plat.w,plat.h);ctx.fillStyle=plat.kind==='placed'?'#c5cbd2':p.batikGold;ctx.fillRect(x,y,plat.w,plat.kind==='placed'?8:11);}
       if (plat.kind === 'placed' && typeof plat.hp === 'number' && plat.hp < plat.maxHp) {
         ctx.strokeStyle = '#34313d'; ctx.lineWidth = 2;
         ctx.beginPath();
