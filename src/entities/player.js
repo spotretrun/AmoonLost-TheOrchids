@@ -23,6 +23,8 @@ export class Player {
     this.squashY = 1;
     this.dashGhosts = [];
     this.ghostCaptureTimer = 0;
+    this.blockPlaceTimer = 0;
+    this.shootRecoil = 0;
   }
 
   get height() {
@@ -73,6 +75,8 @@ export class Player {
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     this.punchCooldown = Math.max(0, this.punchCooldown - dt);
     this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    this.blockPlaceTimer = Math.max(0, this.blockPlaceTimer - dt);
+    this.shootRecoil = Math.max(0, this.shootRecoil - dt * 5);
 
     if (Math.abs(moveX) > 0.08 && this.dashTimer <= 0) {
       this.facing = moveX > 0 ? 1 : -1;
@@ -276,6 +280,29 @@ export class Player {
       ctx.fill();
       ctx.stroke();
     }
+
+    // Tool-use hand animation and a small stylized fictional blaster.
+    if (this.blockPlaceTimer > 0) {
+      const t = this.blockPlaceTimer / 0.24;
+      ctx.save();
+      ctx.translate(7, torsoTopY + 12);
+      ctx.rotate(-0.9 * (1 - t));
+      this._drawLimb(ctx, 0, 0, -0.9, 22, 7, p.skin, p.outline);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(10 - this.shootRecoil * 5, torsoTopY + 10);
+    ctx.fillStyle = '#394655';
+    ctx.strokeStyle = p.outline;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(0, -7, 27, 12, 3);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d5a85d';
+    ctx.fillRect(15, -5, 9, 3);
+    ctx.fillStyle = '#202936';
+    ctx.fillRect(5, 4, 7, 10);
+    ctx.restore();
 
     ctx.restore();
   }
