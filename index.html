@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AmoonLost'TheOrchids</title>
+  <meta name="description" content="AmoonLost'TheOrchids — game platformer 2D." />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div id="hud">
+      <div class="hud-left">
+        <div class="badge" id="hp-badge">HP: <span id="hp-val">5/5</span></div>
+        <div class="badge" id="coin-badge">KOIN: <span id="coin-val">0</span></div>
+        <div class="badge" id="score-badge">SKOR: <span id="score-val">0</span></div>
+      </div>
+      <div class="hud-right">
+        <button class="hud-btn" id="btn-audio" title="Toggle Audio">SFX: ON</button>
+        <button class="hud-btn" id="btn-restart" title="Restart Level">RESTART</button>
+      </div>
+    </div>
+
+    <div id="analog-zone" aria-label="Analog Joystick">
+      <div id="analog-base">
+        <div id="analog-stick"></div>
+      </div>
+    </div>
+
+    <div id="action-zone">
+      <button class="act-btn" id="btn-crouch" data-action="crouch">JONGKOK<small>S/↓</small></button>
+      <button class="act-btn" id="btn-dash" data-action="dash">DASH<small>SHIFT/K</small></button>
+      <button class="act-btn" id="btn-punch" data-action="punch">PUKUL<small>J/Z</small></button>
+      <button class="act-btn primary" id="btn-jump" data-action="jump">LOMPAT<small>SPACE/W</small></button>
+    </div>
+
+    <div id="overlay" class="visible">
+      <div class="card">
+        <h1 id="overlay-title">AMOONLOST'THEORCHIDS</h1>
+        <p id="overlay-sub">
+          Petualangan platformer 2D dengan karakter ber-engsel, analog virtual,
+          jongkok sambil jalan, dash, pukul, dan musuh folklor.
+        </p>
+        <button class="play-btn" id="btn-start">MULAI BERMAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
