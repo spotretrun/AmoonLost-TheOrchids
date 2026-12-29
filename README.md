@@ -41,3 +41,11 @@ Pastikan `src/audio`, `src/input`, `src/world`, `src/entities`, dan `src/render`
 - Blaster fiktif ditampilkan pada karakter dengan recoil tangan saat menembak.
 - Zoom dibatasi 85%–135%, dengan titik zoom di sekitar pusat kamera/karakter.
 - Inventory lanjutan memperlambat simulasi game menjadi 16%, bukan menghentikannya.
+
+
+## Revisi kontrol dan kamera
+- Zoom menggunakan gesture pinch dua jari (100%–215%); zoom out tidak melewati 100%.
+- Kamera mengikuti karakter pada pusat layar saat zoom.
+- Balok buatan memiliki 3 tingkat ketahanan, dapat dihancurkan peluru atau punch, dan menampilkan retakan.
+- Slot ketiga berisi tangan kosong; tombol PUNCH tetap tersedia.
+- Dash diperpanjang dan afterimage/shadow dash tetap dipertahankan.

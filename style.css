@@ -222,7 +222,6 @@ canvas {
 .inventory-window header{display:flex;justify-content:space-between;align-items:center;font-size:18px}.inventory-window header button{background:#8d4d4d;color:#fff;border:0;border-radius:6px;padding:8px 12px}
 .inventory-window p{font-size:12px;color:#c7cfda}#inventory-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
 .inv-slot{aspect-ratio:1;border:1px solid #8290a3;background:#394456;border-radius:6px;color:#fff;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center}.inv-slot b{font-size:22px}
-#zoom-controls{position:absolute;right:12px;top:68px;z-index:9;display:flex;gap:4px}#zoom-controls button{border:1px solid #ddd;background:#202a38dd;color:#fff;border-radius:6px;padding:7px 10px;font-weight:bold}
 #aim-zone{position:absolute;right:24px;bottom:105px;width:118px;height:118px;z-index:7;display:flex;align-items:center;justify-content:center;touch-action:none;color:#fff;font-size:9px;text-shadow:0 1px 3px #000}
 #aim-base{width:88px;height:88px;border:2px solid #ffffff88;background:#18233366;border-radius:50%;display:flex;align-items:center;justify-content:center}
 #aim-stick{width:36px;height:36px;border-radius:50%;background:#e6b65cdd;border:2px solid #fff;transform:translate(0,0)}#aim-zone span{position:absolute;bottom:-8px;white-space:nowrap}
@@ -317,8 +316,6 @@ html, body {
   .hot-slot b { font-size: clamp(12px, 3vh, 17px); }
   .hot-slot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #bag-button { width: clamp(30px, 5vw, 38px); height: clamp(34px, 8vh, 40px); font-size: 17px; }
-  #zoom-controls { right: 8px; top: 50%; transform: translateY(-50%); gap: 3px; }
-  #zoom-controls button { padding: 4px 7px; font-size: 10px; }
 
   .card { padding: 14px 16px; max-height: 90%; overflow: auto; }
   .card h1 { font-size: clamp(17px, 4vh, 24px); margin-bottom: 5px; }
@@ -333,3 +330,7 @@ html, body {
   .hot-slot { height: 29px; }
   #bag-button { height: 31px; }
 }
+
+/* Pinch zoom and touch controls */
+#game-wrap { touch-action: none; }
+#analog-zone, #aim-zone, #action-zone, #hotbar, #hud, #inventory-panel { touch-action: none; }
