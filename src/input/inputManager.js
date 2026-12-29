@@ -1,0 +1,155 @@
+export class InputManager {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.analog = { x: 0, y: 0, active: false, pointerId: null };
+    this.actions = {
+      jump: false,
+      jumpPressed: false,
+      punch: false,
+      punchPressed: false,
+      dash: false,
+      dashPressed: false,
+      crouch: false,
+    };
+    this.keys = new Set();
+    this._bindKeyboard();
+    this._bindAnalog();
+    this._bindActionButtons();
+  }
+
+  _bindKeyboard() {
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+        e.preventDefault();
+      }
+      if (!this.keys.has(code)) {
+        if (code === 'Space' || code === 'KeyW' || code === 'ArrowUp') this.actions.jumpPressed = true;
+        if (code === 'KeyJ' || code === 'KeyZ') this.actions.punchPressed = true;
+        if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
+          this.actions.dashPressed = true;
+        }
+      }
+      this.keys.add(code);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+    });
+  }
+
+  _bindAnalog() {
+    const zone = document.getElementById('analog-zone');
+    const base = document.getElementById('analog-base');
+    const stick = document.getElementById('analog-stick');
+    const maxRadius = 42;
+
+    const updateStick = (clientX, clientY) => {
+      const rect = base.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      stick.style.transform = `translate(${dx}px, ${dy}px)`;
+      this.analog.x = dx / maxRadius;
+      this.analog.y = dy / maxRadius;
+    };
+
+    const resetStick = () => {
+      this.analog.active = false;
+      this.analog.pointerId = null;
+      this.analog.x = 0;
+      this.analog.y = 0;
+      stick.style.transform = 'translate(0px, 0px)';
+    };
+
+    zone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      zone.setPointerCapture(e.pointerId);
+      this.analog.active = true;
+      this.analog.pointerId = e.pointerId;
+      updateStick(e.clientX, e.clientY);
+    });
+
+    zone.addEventListener('pointermove', (e) => {
+      if (!this.analog.active || e.pointerId !== this.analog.pointerId) return;
+      updateStick(e.clientX, e.clientY);
+    });
+
+    zone.addEventListener('pointerup', (e) => {
+      if (e.pointerId === this.analog.pointerId) resetStick();
+    });
+    zone.addEventListener('pointercancel', resetStick);
+  }
+
+  _bindActionButtons() {
+    const buttons = document.querySelectorAll('.act-btn');
+    buttons.forEach((btn) => {
+      const action = btn.dataset.action;
+
+      const press = (e) => {
+        e.preventDefault();
+        btn.classList.add('active');
+        if (action === 'jump') {
+          this.actions.jump = true;
+          this.actions.jumpPressed = true;
+        } else if (action === 'punch') {
+          this.actions.punch = true;
+          this.actions.punchPressed = true;
+        } else if (action === 'dash') {
+          this.actions.dash = true;
+          this.actions.dashPressed = true;
+        } else if (action === 'crouch') {
+          this.actions.crouch = true;
+        }
+      };
+
+      const release = (e) => {
+        e.preventDefault();
+        btn.classList.remove('active');
+        if (action === 'jump') this.actions.jump = false;
+        if (action === 'punch') this.actions.punch = false;
+        if (action === 'dash') this.actions.dash = false;
+        if (action === 'crouch') this.actions.crouch = false;
+      };
+
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+    });
+  }
+
+  getMoveX() {
+    if (this.analog.active && Math.abs(this.analog.x) > 0.12) {
+      return Math.max(-1, Math.min(1, this.analog.x));
+    }
+    let x = 0;
+    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
+    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;
+    return x;
+  }
+
+  isCrouching() {
+    const analogDown = this.analog.active && this.analog.y > 0.58;
+    const keyDown = this.keys.has('KeyS') || this.keys.has('ArrowDown');
+    return this.actions.crouch || analogDown || keyDown;
+  }
+
+  consumePressed() {
+    const res = {
+      jump: this.actions.jumpPressed,
+      punch: this.actions.punchPressed,
+      dash: this.actions.dashPressed,
+    };
+    this.actions.jumpPressed = false;
+    this.actions.punchPressed = false;
+    this.actions.dashPressed = false;
+    return res;
+  }
+}
