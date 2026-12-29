@@ -215,22 +215,25 @@ function setupAim() {
   });
 }
 
-function getSupportSurfaceY() {
-  let surfaceY = 460;
-  let foundSpecific = false;
-  const px = player.x;
-  const py = player.y;
+function getDepthOffsetY() {
+  const d = CONFIG.depth;
+  // Saat depthZ = 0 (arrowUp mentok), tanah naik -112px; saat depthZ = 1 (arrowDown mentok), tanah turun +26px
+  const topLift = -112;
+  const bottomDrop = 26;
+  return topLift + (bottomDrop - topLift) * depthZ;
+}
 
+function getSupportSurfaceY() {
+  if (player.grounded && player.groundedPlatform) {
+    return player.groundedPlatform.y + (player.groundedPlatform.kind === 'ground' ? getDepthOffsetY() : 0);
+  }
+  let surfaceY = 460 + getDepthOffsetY();
   for (const p of level.platforms) {
-    if (px >= p.x - 6 && px <= p.x + p.w + 6 && p.y >= py - 6) {
-      if (p.kind !== 'ground') {
-        if (!foundSpecific || p.y < surfaceY) {
-          surfaceY = p.y;
-          foundSpecific = true;
-        }
-      } else if (!foundSpecific) {
-        surfaceY = p.y;
-      }
+    if (p.kind === 'ground') continue;
+    const dMin = p.depthMin ?? 0.35;
+    const dMax = p.depthMax ?? 0.92;
+    if (depthZ >= dMin && depthZ <= dMax && player.x >= p.x - 6 && player.x <= p.x + p.w + 6 && p.y >= player.y - 6) {
+      surfaceY = Math.min(surfaceY, p.y);
     }
   }
   return surfaceY;
@@ -239,17 +242,12 @@ function getSupportSurfaceY() {
 function updateDepthScale(dt) {
   const d = CONFIG.depth;
   const depthInput = input.getDepthInput();
-  if (player.grounded && Math.abs(depthInput) > 0.05) {
+  if (Math.abs(depthInput) > 0.05) {
     depthZ = Math.max(0, Math.min(1, depthZ + depthInput * d.moveSpeed * dt));
   }
   const target = d.minScale + (d.maxScale - d.minScale) * depthZ;
   const alpha = 1 - Math.exp(-d.smoothSpeed * dt);
   depthScale += (target - depthScale) * alpha;
-}
-
-function getDepthOffsetY() {
-  const d = CONFIG.depth;
-  return d.laneTopOffset + (d.laneBottomOffset - d.laneTopOffset) * depthZ;
 }
 
 function placeBlock(targetX = null, targetY = null) {
@@ -289,8 +287,8 @@ function update(dt) {
   if (inventoryOpen) dt *= 0.16;
   time += dt;
   screenShake = Math.max(0, screenShake - dt);
-  player.update(dt, input, level, sound, particles, aim);
   updateDepthScale(dt);
+  player.update(dt, input, level, sound, particles, aim, depthZ);
 
   if (player.slamImpact) {
     player.slamImpact = false;
@@ -442,19 +440,24 @@ function render() {
   ctx.translate(-w / 2, -h / 2);
   ctx.translate(-cameraX, -cameraY);
 
-  renderer.drawWorld(level, 0, time);
+  const depthOffsetY = getDepthOffsetY();
+  const groundOffsetY = depthOffsetY;
+
+  // Lapisan pengaman sudut bawah tanah agar tidak ada celah saat kamera/zoom bergeser
+  ctx.fillStyle = '#9a6549';
+  ctx.fillRect(cameraX - 400, 460 + groundOffsetY, level.width + 800, 3200);
+
+  renderer.drawWorld(level, 0, time, groundOffsetY, depthZ);
   for (const e of enemies) e.draw(ctx, 0);
 
-  // Bayangan pijakan ikut bergerak atas-bawah sesuai depthZ
   const surfaceY = getSupportSurfaceY();
-  const depthOffsetY = getDepthOffsetY();
   const heightGap = Math.max(0, surfaceY - player.y);
   const gapRatio = 1 - heightGap / 260;
-  renderer.drawShadow(player.x, surfaceY + depthOffsetY, depthScale, gapRatio, CONFIG.depth);
+  renderer.drawShadow(player.x, surfaceY, depthScale, gapRatio, CONFIG.depth);
 
-  // Karakter ikut naik/turun sesuai depthZ & skala berubah halus
   ctx.save();
-  ctx.translate(player.x, player.y + depthOffsetY);
+  const playerGroundLift = (player.grounded && player.groundedPlatform?.kind === 'ground') ? groundOffsetY : 0;
+  ctx.translate(player.x, player.y + playerGroundLift);
   ctx.scale(depthScale, depthScale);
   ctx.translate(-player.x, -player.y);
   player.weaponVisible = items[selected].id === 'gun';
