@@ -10,6 +10,7 @@ export class Player {
     this.hp = CONFIG.player.maxHp;
     this.maxHp = CONFIG.player.maxHp;
     this.grounded = false;
+    this.groundedPlatform = null;
     this.airJumpsUsed = 0;
     this.crouching = false;
     this.dashTimer = 0;
@@ -75,13 +76,21 @@ export class Player {
     this.vx = dir * 320;
     this.vy = -340;
     this.grounded = false;
+    this.groundedPlatform = null;
     this.squashX = 1.25;
     this.squashY = 0.78;
     sound.hurt();
     return true;
   }
 
-  update(dt, input, level, sound, particles, aimDirection = null) {
+  _isPlatformActiveForDepth(platform, depthZ) {
+    if (!platform || platform.kind !== 'wood') return true;
+    const dMin = platform.depthMin ?? 0.35;
+    const dMax = platform.depthMax ?? 0.92;
+    return depthZ >= dMin && depthZ <= dMax;
+  }
+
+  update(dt, input, level, sound, particles, aimDirection = null, depthZ = 0.65) {
     const moveX = input.getMoveX();
     const wantsCrouch = input.isCrouching();
     const pressed = input.consumePressed();
@@ -102,11 +111,22 @@ export class Player {
       this.vy = Math.max(this.vy, 680);
     }
 
+    // Jika sedang berpijak pada wood lalu depthZ keluar dari batas wood, lepas pijakan & jatuh
+    if (this.grounded && this.groundedPlatform && this.groundedPlatform.kind === 'wood') {
+      if (!this._isPlatformActiveForDepth(this.groundedPlatform, depthZ)) {
+        this.y += 4;
+        this.grounded = false;
+        this.groundedPlatform = null;
+        this.vy = Math.max(this.vy, 140);
+      }
+    }
+
     if (pressed.jump && (this.grounded || this.airJumpsUsed < 1)) {
       if (!this.grounded) this.airJumpsUsed += 1;
       else this.airJumpsUsed = 0;
       this.vy = CONFIG.player.jumpVelocity;
       this.grounded = false;
+      this.groundedPlatform = null;
       particles.burst(this.x - this.facing * 10, this.y - 4, '#e8f4f2', 12);
       particles.burst(this.x + this.facing * 8, this.y - 8, '#fff3db', 7);
       this.crouching = false;
@@ -168,11 +188,15 @@ export class Player {
     const prevBottom = this.y;
     this.y += this.vy * dt;
     this.grounded = false;
+    this.groundedPlatform = null;
 
     for (const p of level.platforms) {
+      if (p.kind === 'wood' && !this._isPlatformActiveForDepth(p, depthZ)) continue;
+
       const withinX = this.x + this.width * 0.42 > p.x && this.x - this.width * 0.42 < p.x + p.w;
       const prevTop = prevBottom - this.height;
       const nowTop = this.y - this.height;
+
       if (withinX && this.vy >= 0 && prevBottom <= p.y + 14 && this.y >= p.y) {
         if (!this.grounded && this.vy > 260) {
           this.squashX = 1.2;
@@ -182,6 +206,7 @@ export class Player {
         const slamLanding = this.slamQueued;
         this.vy = 0;
         this.grounded = true;
+        this.groundedPlatform = p;
         this.airJumpsUsed = 0;
         if (wasAirborne && !slamLanding && prevBottom < p.y - 12) {
           particles.burst(this.x, this.y - 3, '#c9ad87', 10);
@@ -196,12 +221,13 @@ export class Player {
           particles.burst(this.x - 25, this.y - 2, '#9b765b', 28);
           particles.burst(this.x + 25, this.y - 2, '#b58a62', 28);
         }
-      } else if (withinX && this.vy < 0 && prevTop >= p.y + p.h - 12 && nowTop <= p.y + p.h) {
+      } else if (withinX && this.vy < 0 && prevTop >= p.y + p.h - 14 && nowTop <= p.y + p.h) {
+        // Collision kepala / ceiling terhadap wood (atau balok) di atas kepala saat lompat
         this.y = p.y + p.h + this.height;
         this.vy = 0;
         this.squashX = 1.16;
         this.squashY = 0.84;
-        particles.burst(this.x, this.y - this.height, '#d9c39a', 5);
+        particles.burst(this.x, this.y - this.height, '#d9c39a', 6);
       }
     }
 
