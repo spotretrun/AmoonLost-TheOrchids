@@ -42,10 +42,11 @@ export class InputManager {
     const zone = document.getElementById('analog-zone');
     const base = document.getElementById('analog-base');
     const stick = document.getElementById('analog-stick');
-    const maxRadius = 42;
+    if (!zone || !base || !stick) return;
 
     const updateStick = (clientX, clientY) => {
       const rect = base.getBoundingClientRect();
+      const maxRadius = Math.max(28, rect.width * 0.34);
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       let dx = clientX - cx;
@@ -70,6 +71,7 @@ export class InputManager {
 
     zone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      if (this.analog.active && this.analog.pointerId !== null) return;
       zone.setPointerCapture(e.pointerId);
       this.analog.active = true;
       this.analog.pointerId = e.pointerId;
@@ -81,47 +83,60 @@ export class InputManager {
       updateStick(e.clientX, e.clientY);
     });
 
-    zone.addEventListener('pointerup', (e) => {
+    const onEnd = (e) => {
       if (e.pointerId === this.analog.pointerId) resetStick();
-    });
-    zone.addEventListener('pointercancel', resetStick);
+    };
+    zone.addEventListener('pointerup', onEnd);
+    zone.addEventListener('pointercancel', onEnd);
+    zone.addEventListener('lostpointercapture', resetStick);
   }
 
   _bindActionButtons() {
     const buttons = document.querySelectorAll('.act-btn');
     buttons.forEach((btn) => {
       const action = btn.dataset.action;
+      let activePointerId = null;
 
-      const press = (e) => {
-        e.preventDefault();
-        btn.classList.add('active');
+      const setActionState = (isDown) => {
         if (action === 'jump') {
-          this.actions.jump = true;
-          this.actions.jumpPressed = true;
+          this.actions.jump = isDown;
+          if (isDown) this.actions.jumpPressed = true;
         } else if (action === 'punch') {
-          this.actions.punch = true;
-          this.actions.punchPressed = true;
+          this.actions.punch = isDown;
+          if (isDown) this.actions.punchPressed = true;
         } else if (action === 'dash') {
-          this.actions.dash = true;
-          this.actions.dashPressed = true;
+          this.actions.dash = isDown;
+          if (isDown) this.actions.dashPressed = true;
         } else if (action === 'crouch') {
-          this.actions.crouch = true;
+          this.actions.crouch = isDown;
         }
       };
 
-      const release = (e) => {
+      const press = (e) => {
         e.preventDefault();
+        if (activePointerId !== null) return;
+        activePointerId = e.pointerId;
+        btn.setPointerCapture(e.pointerId);
+        btn.classList.add('active');
+        setActionState(true);
+      };
+
+      const release = (e) => {
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+        e.preventDefault();
+        activePointerId = null;
         btn.classList.remove('active');
-        if (action === 'jump') this.actions.jump = false;
-        if (action === 'punch') this.actions.punch = false;
-        if (action === 'dash') this.actions.dash = false;
-        if (action === 'crouch') this.actions.crouch = false;
+        setActionState(false);
       };
 
       btn.addEventListener('pointerdown', press);
       btn.addEventListener('pointerup', release);
       btn.addEventListener('pointercancel', release);
-      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('lostpointercapture', () => {
+        activePointerId = null;
+        btn.classList.remove('active');
+        setActionState(false);
+      });
     });
   }
 
