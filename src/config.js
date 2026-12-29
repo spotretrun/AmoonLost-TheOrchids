@@ -5,6 +5,18 @@ export const CONFIG = {
   gravity: 1950,
   maxFallSpeed: 920,
 
+  depth: {
+    minScale: 0.86,
+    maxScale: 1.14,
+    smoothSpeed: 10,
+    minY: 260,
+    maxY: 540,
+    shadowBaseWidth: 34,
+    shadowBaseHeight: 10,
+    shadowMinAlpha: 0.16,
+    shadowMaxAlpha: 0.52,
+  },
+
   palette: {
     outline: '#24192b',
     skyTop: '#cbe6e3',
