@@ -24,7 +24,7 @@ export class InputManager {
         e.preventDefault();
       }
       if (!this.keys.has(code)) {
-        if (code === 'Space' || code === 'KeyW' || code === 'ArrowUp') this.actions.jumpPressed = true;
+        if (code === 'Space' || code === 'KeyW') this.actions.jumpPressed = true;
         if (code === 'KeyJ' || code === 'KeyZ') this.actions.punchPressed = true;
         if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
           this.actions.dashPressed = true;
@@ -151,6 +151,10 @@ export class InputManager {
   }
 
   getDepthInput() {
+    let d = 0;
+    if (this.keys.has('ArrowUp')) d -= 1;
+    if (this.keys.has('ArrowDown')) d += 1;
+    if (d !== 0) return Math.max(-1, Math.min(1, d));
     if (this.analog.active && Math.abs(this.analog.y) > 0.22) {
       return Math.max(-1, Math.min(1, this.analog.y));
     }
@@ -158,8 +162,7 @@ export class InputManager {
   }
 
   isCrouching() {
-    const keyDown = this.keys.has('KeyS') || this.keys.has('ArrowDown');
-    return this.actions.crouch || keyDown;
+    return this.actions.crouch || this.keys.has('KeyS');
   }
 
   consumePressed() {
