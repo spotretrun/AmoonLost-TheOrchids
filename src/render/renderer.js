@@ -1,0 +1,114 @@
+import { CONFIG } from '../config.js';
+
+export class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
+  }
+
+  drawBackground(cameraX, time) {
+    const { viewWidth: w, viewHeight: h, palette: p } = CONFIG;
+    const ctx = this.ctx;
+
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, p.skyTop);
+    grad.addColorStop(0.55, p.skyMid);
+    grad.addColorStop(1, p.skyBottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    this._drawMountains(cameraX * 0.16, 260, 120, p.mountainFar);
+    this._drawMountains(cameraX * 0.34, 330, 85, p.mountainNear);
+
+    ctx.fillStyle = 'rgba(255, 248, 236, 0.72)';
+    for (let i = 0; i < 6; i++) {
+      const cx = ((i * 260 - cameraX * 0.12 + time * 10) % (w + 220)) - 100;
+      const cy = 72 + (i % 3) * 34;
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, 110, 26, 13);
+      ctx.fill();
+    }
+  }
+
+  _drawMountains(offset, baseY, height, color) {
+    const ctx = this.ctx;
+    const span = 220;
+    const startIdx = Math.floor(offset / span) - 1;
+    const count = Math.ceil(CONFIG.viewWidth / span) + 3;
+
+    ctx.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      const idx = startIdx + i;
+      const x = idx * span - offset;
+      ctx.beginPath();
+      ctx.moveTo(x, CONFIG.viewHeight);
+      ctx.lineTo(x + span * 0.5, baseY - height - ((idx * 37) % 35));
+      ctx.lineTo(x + span, CONFIG.viewHeight);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  drawWorld(level, cameraX, time) {
+    const ctx = this.ctx;
+    const p = CONFIG.palette;
+
+    for (const plat of level.platforms) {
+      const x = Math.round(plat.x - cameraX);
+      const y = Math.round(plat.y);
+
+      ctx.fillStyle = plat.kind === 'ground' ? p.soilBody : '#c78c52';
+      ctx.strokeStyle = p.outline;
+      ctx.lineWidth = 3;
+      ctx.fillRect(x, y, plat.w, plat.h);
+      ctx.strokeRect(x, y, plat.w, plat.h);
+
+      ctx.fillStyle = plat.kind === 'ground' ? p.soilTop : p.batikGold;
+      ctx.fillRect(x, y, plat.w, 11);
+      ctx.strokeRect(x, y, plat.w, 11);
+    }
+
+    for (const cp of level.checkpoints) {
+      const x = Math.round(cp.x - cameraX);
+      const y = Math.round(cp.y);
+      ctx.fillStyle = '#7c5338';
+      ctx.fillRect(x - 4, y - 64, 8, 64);
+      ctx.fillStyle = cp.activated ? '#57b884' : '#e06d53';
+      ctx.beginPath();
+      ctx.moveTo(x + 4, y - 60);
+      ctx.lineTo(x + 36, y - 48);
+      ctx.lineTo(x + 4, y - 36);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    for (const coin of level.coins) {
+      if (coin.collected) continue;
+      const bob = Math.sin(time * 5 + coin.x * 0.02) * 5;
+      const x = Math.round(coin.x - cameraX);
+      const y = Math.round(coin.y + bob);
+      ctx.fillStyle = p.batikGold;
+      ctx.strokeStyle = p.outline;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    const g = level.goal;
+    const gx = Math.round(g.x - cameraX);
+    const gy = Math.round(g.y);
+    ctx.fillStyle = p.terracotta;
+    ctx.strokeStyle = p.outline;
+    ctx.lineWidth = 3;
+    ctx.fillRect(gx, gy, 18, g.height);
+    ctx.strokeRect(gx, gy, 18, g.height);
+    ctx.fillRect(gx + g.width - 18, gy, 18, g.height);
+    ctx.strokeRect(gx + g.width - 18, gy, 18, g.height);
+    ctx.fillStyle = p.batikGold;
+    ctx.fillRect(gx - 8, gy - 14, g.width + 16, 22);
+    ctx.strokeRect(gx - 8, gy - 14, g.width + 16, 22);
+  }
+}
