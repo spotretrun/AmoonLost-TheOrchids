@@ -29,6 +29,8 @@ export class Player {
     this.shootRecoil = 0;
     this.slamQueued = false;
     this.slamImpact = false;
+    this.wasGrounded = false;
+    this.windClock = 0;
   }
 
   get height() {
@@ -96,6 +98,8 @@ export class Player {
       else this.airJumpsUsed = 0;
       this.vy = CONFIG.player.jumpVelocity;
       this.grounded = false;
+      particles.burst(this.x-this.facing*10,this.y-4,'#e8f4f2',12);
+      particles.burst(this.x+this.facing*8,this.y-8,'#fff3db',7);
       this.crouching = false;
       this.squashX = 0.78;
       this.squashY = 1.26;
@@ -107,6 +111,8 @@ export class Player {
       this.dashTimer = CONFIG.player.dashDuration;
       this.dashCooldown = CONFIG.player.dashCooldown;
       this.vy = 0;
+      particles.burst(this.x-this.facing*18,this.y-this.height*.45,'#e8f4f2',18);
+      particles.burst(this.x-this.facing*30,this.y-this.height*.45,'#fff3db',10);
       this.squashX = 1.35;
       this.squashY = 0.72;
       sound.dash();
@@ -130,8 +136,9 @@ export class Player {
     if (this.dashTimer > 0) {
       this.dashTimer -= dt;
       this.vx = this.facing * CONFIG.player.dashSpeed;
-      if (Math.random() < 0.7) {
-        particles.burst(this.x - this.facing * 12, this.y - this.height / 2, '#ffe5b4', 1);
+      if (Math.random() < 0.85) {
+        particles.burst(this.x - this.facing * 22, this.y - this.height / 2, '#e8f4f2', 2);
+        if(this.grounded) particles.burst(this.x-this.facing*18,this.y-3,'#9a765a',2);
       }
     } else {
       const speed = this.crouching ? CONFIG.player.crouchSpeed : CONFIG.player.moveSpeed;
@@ -149,21 +156,30 @@ export class Player {
     this.x += this.vx * dt;
     this.x = Math.max(24, Math.min(level.width - 24, this.x));
 
+    const wasAirborne = !this.grounded;
     const prevBottom = this.y;
     this.y += this.vy * dt;
     this.grounded = false;
 
     for (const p of level.platforms) {
-      const withinX = this.x + this.width * 0.4 > p.x && this.x - this.width * 0.4 < p.x + p.w;
+      const withinX = this.x + this.width * 0.42 > p.x && this.x - this.width * 0.42 < p.x + p.w;
+      const prevTop = prevBottom - this.height;
+      const nowTop = this.y - this.height;
+      // Land on top when falling.
       if (withinX && this.vy >= 0 && prevBottom <= p.y + 14 && this.y >= p.y) {
-        if (!this.grounded && this.vy > 260) {
-          this.squashX = 1.2;
-          this.squashY = 0.82;
-        }
+        if (!this.grounded && this.vy > 260) { this.squashX = 1.2; this.squashY = 0.82; }
         this.y = p.y;
         const slamLanding = this.slamQueued;
         this.vy = 0; this.grounded = true; this.airJumpsUsed = 0;
-        if(slamLanding){this.slamQueued=false;this.slamImpact=true;this.squashX=1.48;this.squashY=.58;particles.burst(this.x,this.y-4,'#d9c39a',22);particles.burst(this.x-22,this.y-2,'#9b765b',12);}
+        if(wasAirborne && !slamLanding && prevBottom < p.y-12){particles.burst(this.x,this.y-3,'#c9ad87',10);particles.burst(this.x-14,this.y-2,'#9b765b',6);}
+        if(slamLanding){this.slamQueued=false;this.slamImpact=true;this.squashX=1.48;this.squashY=.58;particles.burst(this.x,this.y-5,'#d9c39a',38);particles.burst(this.x-25,this.y-2,'#9b765b',28);particles.burst(this.x+25,this.y-2,'#b58a62',28);}
+      }
+      // Solid underside: upward movement hits the bottom instead of passing through.
+      else if (withinX && this.vy < 0 && prevTop >= p.y + p.h - 12 && nowTop <= p.y + p.h) {
+        this.y = p.y + p.h + this.height;
+        this.vy = 0;
+        this.squashX = 1.16; this.squashY = .84;
+        particles.burst(this.x,this.y-this.height,'#d9c39a',5);
       }
     }
 
@@ -234,30 +250,39 @@ export class Player {
     const bob = isMoving ? Math.abs(Math.cos(this.animTime)) * (this.crouching ? 2 : 5) : Math.sin(this.animTime * 0.5) * 1.5;
     const runJiggle = isMoving ? Math.sin(this.animTime*2.1)*1.8 : 0;
     if(this.dashTimer>0){if(this.grounded)ctx.rotate(Math.sin((CONFIG.player.dashDuration-this.dashTimer)*Math.PI*8)*.32);else ctx.rotate(-.42);}
+    if(this.dashTimer>0 || (!this.grounded && Math.abs(this.vy)>120)){
+      ctx.save();ctx.strokeStyle='rgba(239,249,247,.9)';ctx.lineWidth=3;ctx.lineCap='round';
+      const spread=this.dashTimer>0?1:0.65;
+      for(let i=0;i<4;i++){const yy=-48+i*13;ctx.beginPath();ctx.moveTo(-this.facing*20,yy);ctx.lineTo(-this.facing*(42+i*7),yy-(i-1.5)*spread*8);ctx.stroke();}
+      ctx.restore();
+    }
 
     const hipY = this.crouching ? -24 : -32;
     const torsoTopY = this.crouching ? -42 : -56;
     const neckY = torsoTopY - 2;
     const headY = neckY - 12;
 
-    this._drawLimb(ctx, -4, hipY, -swing * 1.18 - (this.crouching ? 0.65 : 0), this.crouching ? 16 : 26, 8, p.clothIndigo, p.batikGold);
+    this._drawLimb(ctx, -4, hipY, -swing * 1.18 - (this.crouching ? 0.65 : 0), this.crouching ? 16 : 26, 8, '#f0f0ed', '#f0f0ed');
     this._drawLimb(ctx, -5, torsoTopY + 6, swing * 0.7, 20, 7, p.skinShadow, p.outline);
 
-    ctx.fillStyle = p.clothBlue;
+    ctx.fillStyle = '#171a22';
     ctx.strokeStyle = p.outline;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.roundRect(-13, torsoTopY, 26, hipY - torsoTopY + 6, 6);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle='#303641';ctx.fillRect(-8,torsoTopY+17,16,5);
+    ctx.strokeStyle=p.outline;ctx.strokeRect(-8,torsoTopY+17,16,5);
 
-    ctx.fillStyle = p.batikGold;
+    ctx.fillStyle = '#e9edf0';
     ctx.fillRect(-12, hipY - 4, 24, 6);
 
     ctx.fillStyle = p.skinShadow;
     ctx.fillRect(-5, neckY - 5, 10, 8);
     ctx.strokeRect(-5, neckY - 5, 10, 8);
 
+    ctx.fillStyle='#292e39';ctx.strokeStyle=p.outline;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-16,neckY-1,32,20,9);ctx.fill();ctx.stroke();
     ctx.save();
     ctx.translate(runJiggle, headY - bob * 0.5);
     ctx.rotate(this.crouching ? 0.12 : -swing * 0.06);
@@ -271,14 +296,19 @@ export class Player {
     ctx.fillRect(4, -5, 4, 5);
     ctx.fillRect(3, -9, 6, 2);
 
-    ctx.fillStyle = p.terracotta;
+    // Thick messy anime fringe peeking from a backward baseball cap.
+    ctx.fillStyle = '#20202a';
     ctx.beginPath();
-    ctx.roundRect(-14, -17, 28, 8, 4);
-    ctx.fill();
-    ctx.stroke();
+    ctx.moveTo(-13,-13);ctx.lineTo(-15,-22);ctx.lineTo(-7,-19);ctx.lineTo(-3,-27);
+    ctx.lineTo(1,-19);ctx.lineTo(8,-25);ctx.lineTo(9,-17);ctx.lineTo(14,-13);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle = '#343b4a';
+    ctx.beginPath();ctx.roundRect(-15,-22,30,9,4);ctx.fill();ctx.stroke();
+    ctx.fillStyle = '#252b37';ctx.fillRect(-18,-17,8,5);ctx.strokeRect(-18,-17,8,5);
+    ctx.fillStyle = '#596477';ctx.fillRect(9,-20,7,3);
     ctx.restore();
 
-    this._drawLimb(ctx, 4, hipY, swing * 1.18 + (this.crouching ? 0.55 : 0), this.crouching ? 16 : 26, 8, p.clothBlue, p.batikGold);
+    this._drawLimb(ctx, 4, hipY, swing * 1.18 + (this.crouching ? 0.55 : 0), this.crouching ? 16 : 26, 8, '#f0f0ed', '#f0f0ed');
 
     let armAngle = -swing * 0.75;
     if (this.punchTimer > 0) {

@@ -2,103 +2,47 @@ import { CONFIG } from '../config.js';
 
 export class Enemy {
   constructor(data, id) {
-    this.id = id;
-    this.type = data.type;
-    this.x = data.x;
-    this.y = data.y;
-    this.minX = data.minX;
-    this.maxX = data.maxX;
-    this.speed = data.speed;
-    this.dir = -1;
-    this.hp = data.hp;
-    this.alive = true;
-    this.hitFlash = 0;
-    this.animTime = Math.random() * 6;
-    this.width = 40;
-    this.height = 44;
+    this.id=id; this.type=data.type; this.x=data.x; this.y=data.y;
+    this.minX=data.minX; this.maxX=data.maxX; this.speed=data.speed;
+    this.dir=-1; this.hp=data.hp; this.alive=true; this.hitFlash=0;
+    this.animTime=Math.random()*6; this.width=46; this.height=54;
+    this.attackTimer=0; this.attackCooldown=0; this.isAttacking=false;
   }
-
-  get bounds() {
-    return {
-      x: this.x - this.width / 2,
-      y: this.y - this.height,
-      w: this.width,
-      h: this.height,
-    };
+  get bounds(){return {x:this.x-this.width/2,y:this.y-this.height,w:this.width,h:this.height};}
+  damage(amount,knockDir,particles){this.hp-=amount;this.hitFlash=.16;this.x+=knockDir*22;particles.burst(this.x,this.y-28,'#ffd07b',10);if(this.hp<=0){this.alive=false;particles.burst(this.x,this.y-25,'#d96b52',20);}}
+  update(dt,blocks=[],player=null){
+    if(!this.alive)return;
+    this.animTime+=dt*8;this.hitFlash=Math.max(0,this.hitFlash-dt);
+    this.attackCooldown=Math.max(0,this.attackCooldown-dt);
+    this.attackTimer=Math.max(0,this.attackTimer-dt);this.isAttacking=this.attackTimer>0;
+    if(player && Math.abs(player.x-this.x)<82 && Math.abs(player.y-this.y)<70 && this.attackCooldown<=0){this.isAttacking=true;this.attackTimer=.38;this.attackCooldown=1.15;}
+    const half=this.width/2;let next=this.x+this.dir*this.speed*dt;
+    if(next<=this.minX){next=this.minX;this.dir=1;}else if(next>=this.maxX){next=this.maxX;this.dir=-1;}
+    const box={x:next-half,y:this.y-this.height,w:this.width,h:this.height};
+    const wall=blocks.find(b=>box.x<b.x+b.w&&box.x+box.w>b.x&&box.y<b.y+b.h&&box.y+box.h>b.y);
+    if(wall){next=this.dir>0?wall.x-half-.5:wall.x+wall.w+half+.5;this.dir*=-1;}
+    this.x=Math.max(this.minX,Math.min(this.maxX,next));
   }
-
-  damage(amount, knockDir, particles) {
-    this.hp -= amount;
-    this.hitFlash = 0.16;
-    this.x += knockDir * 22;
-    particles.burst(this.x, this.y - 22, '#ffd07b', 9);
-    if (this.hp <= 0) {
-      this.alive = false;
-      particles.burst(this.x, this.y - 22, '#d96b52', 16);
-    }
-  }
-
-  update(dt, blocks = []) {
-    if (!this.alive) return;
-    this.animTime += dt * 7;
-    this.hitFlash = Math.max(0, this.hitFlash - dt);
-
-    const halfW = this.width / 2;
-    const previousX = this.x;
-    let nextX = this.x + this.dir * this.speed * dt;
-    // Patrol bounds first.
-    if (nextX <= this.minX) {
-      nextX = this.minX;
-      this.dir = 1;
-    } else if (nextX >= this.maxX) {
-      nextX = this.maxX;
-      this.dir = -1;
-    }
-    // Sandbox blocks are solid walls for enemies too.
-    const currentBox = this.bounds;
-    const proposedBox = { x: nextX-halfW, y: currentBox.y, w: this.width, h: this.height };
-    const wall = blocks.find(block => {
-      const verticalOverlap = proposedBox.y < block.y+block.h && proposedBox.y+proposedBox.h > block.y;
-      const horizontalOverlap = proposedBox.x < block.x+block.w && proposedBox.x+proposedBox.w > block.x;
-      return verticalOverlap && horizontalOverlap;
-    });
-    if (wall) {
-      if (this.dir > 0) nextX = wall.x-halfW-0.5;
-      else nextX = wall.x+wall.w+halfW+0.5;
-      this.dir *= -1;
-    }
-    this.x = Math.max(this.minX,Math.min(this.maxX,nextX));
-  }
-
-  draw(ctx, cameraX) {
-    if (!this.alive) return;
-    const p = CONFIG.palette;
-    const sx = Math.round(this.x - cameraX);
-    const sy = Math.round(this.y);
-    const hop = Math.abs(Math.sin(this.animTime)) * 6;
-
-    ctx.save();
-    ctx.translate(sx, sy - hop);
-    ctx.scale(this.dir, 1);
-
-    ctx.fillStyle = this.hitFlash > 0 ? '#fff5d6' : (this.type === 'mask' ? p.enemyPurple : p.enemyTeal);
-    ctx.strokeStyle = p.outline;
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-    ctx.roundRect(-20, -44, 40, 38, 12);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#ffe17d';
-    ctx.fillRect(3, -31, 6, 6);
-    ctx.fillRect(-10, -31, 5, 5);
-
-    const legSwing = Math.sin(this.animTime) * 5;
-    ctx.fillStyle = p.batikGold;
-    ctx.fillRect(-12 + legSwing, -8, 9, 8);
-    ctx.fillRect(4 - legSwing, -8, 9, 8);
-
+  draw(ctx,cameraX){
+    if(!this.alive)return;const p=CONFIG.palette,sx=Math.round(this.x-cameraX),sy=Math.round(this.y);
+    const walk=Math.sin(this.animTime),leg=Math.sin(this.animTime)*9,arm=this.isAttacking?-1.05:Math.sin(this.animTime+Math.PI)*.55;
+    const body=this.hitFlash>0?'#fff5d6':(this.type==='mask'?p.enemyPurple:p.enemyTeal);
+    ctx.save();ctx.translate(sx,sy);ctx.scale(this.dir,1);ctx.lineWidth=3;ctx.strokeStyle=p.outline;
+    // Legs with articulated knees and chunky feet.
+    for(const side of [-1,1]){ctx.save();ctx.translate(side*10,-17);ctx.rotate((side===-1?leg:-leg)*.045);ctx.fillStyle='#3b3445';ctx.beginPath();ctx.roundRect(-5,0,10,17,4);ctx.fill();ctx.stroke();ctx.fillStyle='#c18a55';ctx.fillRect(-8,12,16,7);ctx.strokeRect(-8,12,16,7);ctx.restore();}
+    // Arms swing while walking; one lunges forward during attack.
+    for(const side of [-1,1]){ctx.save();ctx.translate(side*15,-39);ctx.rotate(side===1?arm: -arm*.65);ctx.fillStyle=body;ctx.beginPath();ctx.roundRect(-5,0,11,22,5);ctx.fill();ctx.stroke();ctx.fillStyle='#b9a0a5';ctx.beginPath();ctx.arc(0,24,7,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();}
+    // Torso, neck and oversized head.
+    ctx.fillStyle=body;ctx.beginPath();ctx.roundRect(-17,-43,34,30,10);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#9e7d88';ctx.fillRect(-6,-51,12,10);ctx.strokeRect(-6,-51,12,10);
+    const headBob=Math.sin(this.animTime*2)*1.5;
+    ctx.save();ctx.translate(0,headBob);
+    ctx.fillStyle=body;ctx.beginPath();ctx.roundRect(-17,-68,34,24,9);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ffe17d';ctx.fillRect(-10,-59,7,5);ctx.fillRect(4,-59,7,5);
+    ctx.fillStyle='#24192b';ctx.fillRect(-4,-50,8,3);
+    ctx.fillStyle='#d4a7a0';ctx.beginPath();ctx.moveTo(-14,-67);ctx.lineTo(-21,-75);ctx.lineTo(-8,-70);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.restore();
+    if(this.isAttacking){ctx.strokeStyle='#fff0c9';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(23,-39);ctx.lineTo(36,-45);ctx.moveTo(26,-32);ctx.lineTo(41,-32);ctx.stroke();}
     ctx.restore();
   }
 }
