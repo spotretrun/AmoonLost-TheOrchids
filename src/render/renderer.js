@@ -65,11 +65,13 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawWorld(level, cameraX, time, groundOffsetY = 0, activeDepthZ = 0.65) {
+  drawWorld(level, cameraX, time, groundOffsetY = 0, activeDepthZ = 0.65, layerFilter = 'all') {
     const ctx = this.ctx;
     const p = CONFIG.palette;
 
     for (const plat of level.platforms) {
+      if (layerFilter === 'ground_only' && plat.kind === 'wood') continue;
+      if (layerFilter === 'wood_only' && plat.kind !== 'wood') continue;
       const x = Math.round(plat.x - cameraX);
       const y = Math.round(plat.y + (plat.kind === 'ground' ? groundOffsetY : 0));
 
@@ -125,6 +127,8 @@ export class Renderer {
         ctx.stroke();
       }
     }
+
+    if (layerFilter === 'wood_only') return;
 
     for (const cp of level.checkpoints) {
       const x = Math.round(cp.x - cameraX);
