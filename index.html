@@ -2692,8 +2692,10 @@ function setupAim() {
 const FIXED_GROUND_OFFSET_Y = -112;
 
 function getDepthOffsetY(z = depthZ) {
+  // Rentang depth diperpanjang ke foreground agar ArrowDown dapat
+  // membawa player melewati garis merah menuju jalur hijau pada referensi.
   const topLift = FIXED_GROUND_OFFSET_Y;
-  const bottomDrop = 26;
+  const bottomDrop = 104;
   return topLift + (bottomDrop - topLift) * z;
 }
 
@@ -2922,6 +2924,59 @@ function update(dt) {
   syncHud();
 }
 
+
+// Deretan rumah foreground: hanya muncul saat player bergerak ke arah ArrowDown.
+// Digambar di atas player agar memberi ilusi player masuk ke balik lingkungan.
+function drawForegroundNeighborhood(ctx, cameraX, amount) {
+  const alpha = Math.max(0, Math.min(1, (amount - 0.48) / 0.42));
+  if (alpha <= 0.01) return;
+  const baseY = CONFIG.viewHeight + 34;
+  const houses = [
+    { x: -110, w: 205, h: 118, wall: '#e8d8c0', roof: '#914b43', trim: '#4b4148', win: '#8eb8c7' },
+    { x: 95, w: 238, h: 145, wall: '#d8c5a9', roof: '#a85b45', trim: '#4b4148', win: '#9fc6d0' },
+    { x: 333, w: 205, h: 126, wall: '#eadfc9', roof: '#795346', trim: '#4b4148', win: '#8eb8c7' },
+    { x: 538, w: 245, h: 151, wall: '#d8c9b3', roof: '#89504a', trim: '#4b4148', win: '#a5cbd3' },
+    { x: 783, w: 215, h: 122, wall: '#e8d8c0', roof: '#a85b45', trim: '#4b4148', win: '#8eb8c7' },
+    { x: 998, w: 230, h: 142, wall: '#d6c5aa', roof: '#73504a', trim: '#4b4148', win: '#9fc6d0' },
+  ];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // Sedikit geser dengan kamera agar bangunan terasa berada di dunia yang sama.
+  const worldShift = -((cameraX * 0.72) % 1228);
+  for (let repeat = -1; repeat <= 1; repeat++) {
+    for (const house of houses) {
+      const x = house.x + worldShift + repeat * 1228;
+      const top = baseY - house.h;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = house.trim;
+      ctx.fillStyle = house.wall;
+      ctx.fillRect(x, top, house.w, house.h);
+      ctx.strokeRect(x, top, house.w, house.h);
+      ctx.fillStyle = house.roof;
+      ctx.beginPath();
+      ctx.moveTo(x - 12, top + 3);
+      ctx.lineTo(x + house.w * 0.5, top - 48);
+      ctx.lineTo(x + house.w + 12, top + 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = house.win;
+      for (let col = 0; col < 3; col++) {
+        const wx = x + 20 + col * ((house.w - 52) / 3);
+        ctx.fillRect(wx, top + 28, 30, 24);
+        ctx.strokeRect(wx, top + 28, 30, 24);
+      }
+      ctx.fillStyle = '#6b4939';
+      ctx.fillRect(x + house.w * 0.5 - 17, top + house.h - 52, 34, 52);
+      ctx.strokeRect(x + house.w * 0.5 - 17, top + house.h - 52, 34, 52);
+    }
+  }
+  // Pagar/semak rendah di kaki rumah untuk menyatukan foreground.
+  ctx.fillStyle = '#547b59';
+  ctx.fillRect(0, baseY - 9, CONFIG.viewWidth, 9);
+  ctx.restore();
+}
+
 function render() {
   const ctx = renderer.ctx;
   const w = CONFIG.viewWidth;
@@ -2938,7 +2993,7 @@ function render() {
   ctx.translate(-cameraX, -cameraY);
 
   const depthOffsetY = getDepthOffsetY(depthZ);
-  // Tanah menetap di ujung ArrowUp (-112px), tidak mengikuti analog player
+  // Tanah utama tetap; depth player kini dapat masuk lebih jauh ke foreground
   const groundOffsetY = FIXED_GROUND_OFFSET_Y;
 
   // Lapisan pengaman sudut bawah tanah agar tidak ada celah
@@ -3031,6 +3086,8 @@ function render() {
   }
   ctx.restore();
 
+  // Rumah foreground menutupi bagian bawah player secara bertahap saat ArrowDown.
+  drawForegroundNeighborhood(ctx, cameraX, depthZ);
 }
 
 function loop(now) {
