@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <div id="game-wrap">
+  <div id="game-wrap" class="controls-locked">
     <canvas id="game" width="960" height="540"></canvas>
 
     <div id="hud">
@@ -52,7 +52,17 @@
       </div>
     </div>
 
-    <div id="overlay" class="visible">
+        <div id="loading-screen" aria-hidden="false">
+      <div class="loading-box">
+        <h2>AMOONLOST'THEORCHIDS</h2>
+        <p id="loading-status">Memuat aset &amp; menyiapkan dunia...</p>
+        <div class="loading-bar-wrap">
+          <div id="loading-bar-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="overlay">
       <div class="card">
         <h1 id="overlay-title">AMOONLOST'THEORCHIDS</h1>
         <p id="overlay-sub">
