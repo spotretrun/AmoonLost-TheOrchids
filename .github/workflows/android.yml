@@ -4,8 +4,8 @@ name: Build AmoonLost Android APK
 on:
   workflow_dispatch:
   push:
-    branches:
-      - android-apk
+  branches:
+    - android.apk
 
 permissions:
   contents: read
