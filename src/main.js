@@ -449,9 +449,17 @@ function render() {
   ctx.fillStyle = '#9a6549';
   ctx.fillRect(cameraX - 400, 460 + groundOffsetY, level.width + 800, 3200);
 
-  renderer.drawWorld(level, 0, time, groundOffsetY, depthZ);
+  const woodInFront = depthZ < 0.5;
 
-  // Gambar musuh dengan depth scaling dan bayangan masing-masing
+  // 1. Gambar tanah, balok, koin, checkpoint, goal
+  renderer.drawWorld(level, 0, time, groundOffsetY, depthZ, 'ground_only');
+
+  // 2. Jika player berada di arrowDown (depthZ >= 0.5), wood digambar di belakang player
+  if (!woodInFront) {
+    renderer.drawWorld(level, 0, time, groundOffsetY, depthZ, 'wood_only');
+  }
+
+  // 3. Gambar musuh dengan depth scaling dan bayangan masing-masing
   for (const e of enemies) {
     if (!e.alive) continue;
     const eOffsetY = getDepthOffsetY(e.depthZ);
@@ -464,13 +472,16 @@ function render() {
     ctx.restore();
   }
 
-  const surfaceY = getSupportSurfaceY();
-  const heightGap = Math.max(0, surfaceY - player.y);
+  // 4. Bayangan & Player: selalu gunakan depthOffsetY saat berpijak di tanah maupun saat melompat dari tanah
+  //    agar lompatan dimulai tepat di posisi pijak (tidak melompat dari arrowDown)
+  const playerOnWood = player.grounded && player.groundedPlatform?.kind === 'wood';
+  const playerGroundLift = playerOnWood ? 0 : depthOffsetY;
+  const surfaceY = playerOnWood ? player.groundedPlatform.y : (460 + depthOffsetY);
+  const heightGap = Math.max(0, surfaceY - (player.y + playerGroundLift));
   const gapRatio = 1 - heightGap / 260;
   renderer.drawShadow(player.x, surfaceY, depthScale, gapRatio, CONFIG.depth);
 
   ctx.save();
-  const playerGroundLift = (player.grounded && player.groundedPlatform?.kind === 'ground') ? depthOffsetY : 0;
   ctx.translate(player.x, player.y + playerGroundLift);
   ctx.scale(depthScale, depthScale);
   ctx.translate(-player.x, -player.y);
@@ -487,6 +498,11 @@ function render() {
   ctx.strokeText('amoon', player.x, nameY);
   ctx.fillText('amoon', player.x, nameY);
   ctx.restore();
+
+  // 5. Jika player berada di arrowUp (depthZ < 0.5), wood digambar di depan (menutupi) player
+  if (woodInFront) {
+    renderer.drawWorld(level, 0, time, groundOffsetY, depthZ, 'wood_only');
+  }
 
   particles.draw(ctx, 0);
   for (const b of bullets) {
