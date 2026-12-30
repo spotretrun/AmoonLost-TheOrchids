@@ -6,6 +6,7 @@ import { Player } from './entities/player.js';
 import { Enemy } from './entities/enemy.js';
 import { ParticleSystem } from './render/particles.js';
 import { Renderer } from './render/renderer.js';
+import { IntroCutscene } from './cutscene/introCutscene.js';
 
 const canvas = document.getElementById('game');
 const renderer = new Renderer(canvas);
@@ -34,7 +35,9 @@ const items = [
 
 let selected = 0;
 let inventoryOpen = false;
-let state = 'menu';
+let state = 'loading';
+const introCutscene = new IntroCutscene();
+let loadingProgress = 0;
 let level;
 let player;
 let enemies = [];
@@ -281,6 +284,43 @@ function damageBlock(block, amount) {
 }
 
 function update(dt) {
+  if (state === 'loading') {
+    loadingProgress = Math.min(100, loadingProgress + dt * 58);
+    const fill = $('loading-bar-fill');
+    const status = $('loading-status');
+    if (fill) fill.style.width = `${Math.round(loadingProgress)}%`;
+    if (status) {
+      if (loadingProgress < 45) status.textContent = 'Memuat palet & tata letak dunia...';
+      else if (loadingProgress < 85) status.textContent = 'Menyiapkan NPC & efek atmosfer...';
+      else status.textContent = 'Memulai cutscene pembuka...';
+    }
+    if (loadingProgress >= 100) {
+      const ls = $('loading-screen');
+      if (ls) ls.classList.add('fade-out');
+      resetGame();
+      introCutscene.start(player);
+      state = 'cutscene';
+      setTimeout(() => {
+        if (ls) ls.style.display = 'none';
+      }, 680);
+    }
+    return;
+  }
+
+  if (state === 'cutscene') {
+    time += dt;
+    updateDepthScale(dt);
+    const cs = introCutscene.update(dt, player, FIXED_GROUND_OFFSET_Y);
+    cameraX = Math.max(0, Math.min(level.width - CONFIG.viewWidth, cs.cameraX));
+    cameraY = cs.cameraY;
+    particles.update(dt);
+    if (cs.controlsUnlocked) {
+      state = 'playing';
+      gameWrap.classList.remove('controls-locked');
+    }
+    return;
+  }
+
   if (state !== 'playing') return;
   if (inventoryOpen) dt *= 0.16;
   time += dt;
@@ -507,6 +547,10 @@ function render() {
     renderer.drawWorld(level, 0, time, groundOffsetY, depthZ, 'wood_only');
   }
 
+  if (state === 'cutscene') {
+    introCutscene.drawWorldOverlay(ctx, player, groundOffsetY);
+  }
+
   particles.draw(ctx, 0);
   for (const b of bullets) {
     ctx.fillStyle = '#ffe18a';
@@ -515,6 +559,10 @@ function render() {
     ctx.fill();
   }
   ctx.restore();
+
+  if (state === 'cutscene') {
+    introCutscene.drawLetterbox(ctx);
+  }
 }
 
 function loop(now) {
@@ -528,7 +576,9 @@ function loop(now) {
 btnStart.onclick = () => {
   sound.ensureContext();
   resetGame();
-  state = 'playing';
+  introCutscene.start(player);
+  gameWrap.classList.add('controls-locked');
+  state = 'cutscene';
   overlay.classList.remove('visible');
 };
 btnRestart.onclick = () => {
