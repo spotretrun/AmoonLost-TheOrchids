@@ -15,6 +15,10 @@ export class Player {
     this.crouching = false;
     this.dashTimer = 0;
     this.dashCooldown = 0;
+    this.dashCharging = false;
+    this.dashChargeTime = 0;
+    this.dashCurrentSpeed = CONFIG.player.dashSpeed;
+    this.dashMaxCharge = 0.85;
     this.punchTimer = 0;
     this.punchCooldown = 0;
     this.punchHitIds = new Set();
@@ -90,7 +94,7 @@ export class Player {
     return depthZ >= dMin && depthZ <= dMax;
   }
 
-  update(dt, input, level, sound, particles, aimDirection = null, depthZ = 0.65) {
+  update(dt, input, level, sound, particles, aimDirection = null, depthZ = 0.65, visualOffsetY = 0) {
     const moveX = input.getMoveX();
     const wantsCrouch = input.isCrouching();
     const pressed = input.consumePressed();
@@ -127,25 +131,43 @@ export class Player {
       this.vy = CONFIG.player.jumpVelocity;
       this.grounded = false;
       this.groundedPlatform = null;
-      particles.burst(this.x - this.facing * 10, this.y - 4, '#e8f4f2', 12);
-      particles.burst(this.x + this.facing * 8, this.y - 8, '#fff3db', 7);
+      particles.burst(this.x - this.facing * 10, this.y - 4 + visualOffsetY, '#e8f4f2', 12);
+      particles.burst(this.x + this.facing * 8, this.y - 8 + visualOffsetY, '#fff3db', 7);
       this.crouching = false;
       this.squashX = 0.78;
       this.squashY = 1.26;
       sound.jump();
-      particles.burst(this.x, this.y, this.airJumpsUsed ? '#8de5ff' : '#fff3db', 7);
+      particles.burst(this.x, this.y + visualOffsetY, this.airJumpsUsed ? '#8de5ff' : '#fff3db', 7);
     }
 
+    // Sistem Dash Tahan (Charge Dash)
     if (pressed.dash && this.dashCooldown <= 0 && this.dashTimer <= 0) {
-      this.dashTimer = CONFIG.player.dashDuration;
-      this.dashCooldown = CONFIG.player.dashCooldown;
-      this.vy = 0;
-      particles.burst(this.x - this.facing * 18, this.y - this.height * 0.45, '#e8f4f2', 18);
-      particles.burst(this.x - this.facing * 30, this.y - this.height * 0.45, '#fff3db', 10);
-      this.squashX = 1.35;
-      this.squashY = 0.72;
-      sound.dash();
-      particles.burst(this.x, this.y - this.height / 2, '#ffd07b', 10);
+      this.dashCharging = true;
+      this.dashChargeTime = 0;
+    }
+
+    if (this.dashCharging) {
+      if (input.isDashHeld && input.isDashHeld() && !pressed.dashReleased) {
+        this.dashChargeTime = Math.min(this.dashMaxCharge, this.dashChargeTime + dt);
+        if (Math.random() < 0.6) {
+          particles.burst(this.x + (Math.random() - 0.5) * 28, this.y - this.height * 0.45 + visualOffsetY, '#ffd07b', 1);
+        }
+      } else {
+        // Lepas dash: tap sebentar (<0.18s) = pendek seperti semula, tahan lebih lama = sangat panjang
+        const chargeRatio = this.dashChargeTime < 0.18
+          ? 0
+          : Math.min(1, (this.dashChargeTime - 0.18) / (this.dashMaxCharge - 0.18));
+        this.dashCharging = false;
+        this.dashTimer = CONFIG.player.dashDuration + chargeRatio * 0.42;
+        this.dashCurrentSpeed = CONFIG.player.dashSpeed + chargeRatio * 560;
+        this.dashCooldown = CONFIG.player.dashCooldown * (0.45 + chargeRatio * 0.55);
+        this.vy = 0;
+        particles.burst(this.x - this.facing * 18, this.y - this.height * 0.45 + visualOffsetY, '#e8f4f2', 14 + Math.round(chargeRatio * 18));
+        particles.burst(this.x - this.facing * 30, this.y - this.height * 0.45 + visualOffsetY, '#ffd07b', 8 + Math.round(chargeRatio * 14));
+        this.squashX = 1.35 + chargeRatio * 0.25;
+        this.squashY = 0.72 - chargeRatio * 0.1;
+        sound.dash();
+      }
     }
 
     if (pressed.punch && this.punchCooldown <= 0 && this.punchTimer <= 0) {
@@ -163,10 +185,10 @@ export class Player {
 
     if (this.dashTimer > 0) {
       this.dashTimer -= dt;
-      this.vx = this.facing * CONFIG.player.dashSpeed;
+      this.vx = this.facing * this.dashCurrentSpeed;
       if (Math.random() < 0.85) {
-        particles.burst(this.x - this.facing * 22, this.y - this.height / 2, '#e8f4f2', 2);
-        if (this.grounded) particles.burst(this.x - this.facing * 18, this.y - 3, '#9a765a', 2);
+        particles.burst(this.x - this.facing * 22, this.y - this.height / 2 + visualOffsetY, '#e8f4f2', 2);
+        if (this.grounded) particles.burst(this.x - this.facing * 18, this.y - 3 + visualOffsetY, '#9a765a', 2);
       }
     } else {
       const speed = this.crouching ? CONFIG.player.crouchSpeed : CONFIG.player.moveSpeed;
@@ -209,17 +231,17 @@ export class Player {
         this.groundedPlatform = p;
         this.airJumpsUsed = 0;
         if (wasAirborne && !slamLanding && prevBottom < p.y - 12) {
-          particles.burst(this.x, this.y - 3, '#c9ad87', 10);
-          particles.burst(this.x - 14, this.y - 2, '#9b765b', 6);
+          particles.burst(this.x, this.y - 3 + visualOffsetY, '#c9ad87', 10);
+          particles.burst(this.x - 14, this.y - 2 + visualOffsetY, '#9b765b', 6);
         }
         if (slamLanding) {
           this.slamQueued = false;
           this.slamImpact = true;
           this.squashX = 1.48;
           this.squashY = 0.58;
-          particles.burst(this.x, this.y - 5, '#d9c39a', 38);
-          particles.burst(this.x - 25, this.y - 2, '#9b765b', 28);
-          particles.burst(this.x + 25, this.y - 2, '#b58a62', 28);
+          particles.burst(this.x, this.y - 5 + visualOffsetY, '#d9c39a', 38);
+          particles.burst(this.x - 25, this.y - 2 + visualOffsetY, '#9b765b', 28);
+          particles.burst(this.x + 25, this.y - 2 + visualOffsetY, '#b58a62', 28);
         }
       } else if (withinX && this.vy < 0 && prevTop >= p.y + p.h - 14 && nowTop <= p.y + p.h) {
         // Collision kepala / ceiling terhadap wood (atau balok) di atas kepala saat lompat
