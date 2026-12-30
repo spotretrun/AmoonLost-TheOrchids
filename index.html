@@ -2004,6 +2004,7 @@ class IntroCutscene {
         minX: baseX - 140,
         maxX: baseX + 140,
         y: 460,
+        depthZ: 0.65,
         vy: 0,
         jumpOffsetY: 0,
         jumpDelayTimer: 0,
@@ -2020,7 +2021,7 @@ class IntroCutscene {
         dialogIdx: 0,
         line: dialogs[0],
         talkTimer: 0,
-        followJump: true,
+        followJump: false,
       };
     });
 
@@ -2086,7 +2087,7 @@ class IntroCutscene {
     const sharedHover = this.active ? this.hoverOffsetY : (this.postCutsceneDropActive ? this.hoverOffsetY : 0);
 
     for (const npc of this.npcs) {
-      npc.y = player.y;
+      // NPC memakai koordinat pijakan tetap; tidak pernah mengikuti player.y atau lompatan player.
       npc.talkTimer = Math.max(0, npc.talkTimer - dt);
 
       npc.pendingJump = false;
@@ -2205,15 +2206,13 @@ class IntroCutscene {
   }
 
   drawNpcs(ctx, groundOffsetY, cameraX = 0, player = null) {
-    const hoverY = this.active ? this.hoverOffsetY : (this.postCutsceneDropActive ? this.hoverOffsetY : 0);
+    const hoverY = 0;
     const nearest = player ? this.getNearestNpc(player, 135) : null;
 
     for (const npc of this.npcs) {
       if (npc.x < cameraX - 180 || npc.x > cameraX + CONFIG.viewWidth + 180) continue;
-      const bob = npc.mode === 'walk'
-        ? Math.abs(Math.sin(npc.animTime)) * 4
-        : Math.sin(npc.animTime) * 1.6;
-      const npcY = npc.y + groundOffsetY + hoverY + npc.jumpOffsetY;
+      const bob = 0;
+      const npcY = npc.y + getDepthOffsetY(npc.depthZ ?? 0.65) + hoverY;
       this._drawNpc(ctx, npc, npcY, bob, npc.talkTimer > 0);
       if (nearest && nearest.id === npc.id && npc.talkTimer <= 0) {
         this._drawBubble(ctx, npc.x, npcY - 94, '[E] Bicara', true);
@@ -2765,37 +2764,17 @@ function update(dt) {
     if (status) {
       if (loadingProgress < 45) status.textContent = 'Memuat palet & tata letak dunia...';
       else if (loadingProgress < 85) status.textContent = 'Menyiapkan NPC & efek atmosfer...';
-      else status.textContent = 'Memulai cutscene pembuka...';
+      else status.textContent = 'Menyiapkan gameplay...';
     }
     if (loadingProgress >= 100) {
       const ls = $('loading-screen');
       if (ls) ls.classList.add('fade-out');
       resetGame();
-      introCutscene.active = false;
-      introCutscene.finished = true;
-      introCutscene.letterboxProgress = 0;
-      introCutscene.hoverOffsetY = 0;
-      introCutscene.postCutsceneDropActive = false;
       gameWrap.classList.remove('controls-locked');
       state = 'playing';
       setTimeout(() => {
         if (ls) ls.style.display = 'none';
       }, 680);
-    }
-    return;
-  }
-
-  if (state === 'cutscene') {
-    time += dt;
-    updateDepthScale(dt);
-    const cs = introCutscene.update(dt, player, FIXED_GROUND_OFFSET_Y);
-  trafficSystem.update(dt, player, depthZ, FIXED_GROUND_OFFSET_Y);
-    cameraX = Math.max(0, Math.min(level.width - CONFIG.viewWidth, cs.cameraX));
-    cameraY = cs.cameraY;
-    particles.update(dt);
-    if (cs.controlsUnlocked) {
-      state = 'playing';
-      gameWrap.classList.remove('controls-locked');
     }
     return;
   }
@@ -2993,8 +2972,7 @@ function render() {
 
   // 4. Depth-sorted render: kendaraan (arrowUp/kecil di belakang, arrowDown/besar di depan) & Player
   const playerOnWood = player.grounded && player.groundedPlatform?.kind === 'wood';
-  const cutsceneHover = state === 'cutscene' ? introCutscene.hoverOffsetY : (introCutscene.postCutsceneDropActive ? introCutscene.hoverOffsetY : 0);
-  const playerGroundLift = (state === 'cutscene' ? groundOffsetY : (playerOnWood ? 0 : depthOffsetY)) + cutsceneHover;
+  const playerGroundLift = playerOnWood ? 0 : depthOffsetY;
   const surfaceY = playerOnWood ? player.groundedPlatform.y : (460 + depthOffsetY);
   const heightGap = Math.max(0, surfaceY - (player.y + playerGroundLift));
   const gapRatio = 1 - heightGap / 260;
@@ -3042,9 +3020,6 @@ function render() {
   if (woodInFront) {
     renderer.drawWorld(level, 0, time, groundOffsetY, depthZ, 'wood_only');
   }
-  if (state === 'cutscene') {
-    introCutscene.drawWorldOverlay(ctx, player, groundOffsetY);
-  }
 
   particles.draw(ctx, 0);
   for (const b of bullets) {
@@ -3055,9 +3030,6 @@ function render() {
   }
   ctx.restore();
 
-  if (state === 'cutscene') {
-    introCutscene.drawLetterbox(ctx);
-  }
 }
 
 function loop(now) {
@@ -3071,11 +3043,6 @@ function loop(now) {
 btnStart.onclick = () => {
   sound.ensureContext();
   resetGame();
-  introCutscene.active = false;
-  introCutscene.finished = true;
-  introCutscene.letterboxProgress = 0;
-  introCutscene.hoverOffsetY = 0;
-  introCutscene.postCutsceneDropActive = false;
   gameWrap.classList.remove('controls-locked');
   state = 'playing';
   overlay.classList.remove('visible');
