@@ -575,6 +575,338 @@ const LEVEL_DATA = {
 
   platforms: [
     { x: -12000, y: 460, w: 36000, h: 4000, kind: 'ground' },
+    // Wood platforms dihapus untuk fase kota, sistem wood tetap dipertahankan
+  ],
+
+  coins: [
+    { x: 440, y: 305 }, { x: 725, y: 225 }, { x: 880, y: 415 },
+    { x: 1350, y: 300 }, { x: 1670, y: 220 }, { x: 1840, y: 415 },
+    { x: 2415, y: 295 }, { x: 2640, y: 415 }, { x: 2760, y: 415 },
+    { x: 3200, y: 315 }, { x: 3950, y: 240 }, { x: 4750, y: 310 },
+    { x: 5550, y: 230 }, { x: 6350, y: 300 }, { x: 7300, y: 240 }, { x: 8250, y: 415 },
+  ],
+
+  checkpoints: [
+    { x: 1180, y: 460, activated: false },
+    { x: 2190, y: 460, activated: false },
+    { x: 4100, y: 460, activated: false },
+    { x: 6100, y: 460, activated: false },
+  ],
+
+  enemies: [],
+};
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+  }
+
+  ensureContext() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  toggle() {
+    this.enabled = !this.enabled;
+    return this.enabled;
+  }
+
+  tone(freq, duration = 0.1, type = 'square', volume = 0.08, slideTo = null) {
+    if (!this.enabled) return;
+    this.ensureContext();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  jump() { this.tone(260, 0.14, 'square', 0.07, 560); }
+  dash() { this.tone(520, 0.12, 'sawtooth', 0.06, 170); }
+  punch() { this.tone(190, 0.09, 'square', 0.08, 85); }
+  hitEnemy() { this.tone(340, 0.12, 'triangle', 0.12, 120); }
+  coin() {
+    this.tone(784, 0.08, 'square', 0.06);
+    setTimeout(() => this.tone(1046, 0.12, 'square', 0.06), 65);
+  }
+  hurt() { this.tone(160, 0.22, 'sawtooth', 0.1, 65); }
+  win() {
+    [523, 659, 784, 1046].forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.16, 'square', 0.07), i * 110);
+    });
+  }
+}
+
+class InputManager {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.analog = { x: 0, y: 0, active: false, pointerId: null };
+    this.actions = {
+      jump: false,
+      jumpPressed: false,
+      punch: false,
+      punchPressed: false,
+      dash: false,
+      dashPressed: false,
+      dashReleased: false,
+      crouch: false,
+    };
+    this.dashHoldKey = false;
+    this.dashHoldBtn = false;
+    this.keys = new Set();
+    this._bindKeyboard();
+    this._bindAnalog();
+    this._bindActionButtons();
+  }
+
+  _bindKeyboard() {
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+        e.preventDefault();
+      }
+      if (!this.keys.has(code)) {
+        if (code === 'Space' || code === 'KeyW') this.actions.jumpPressed = true;
+        if (code === 'KeyJ' || code === 'KeyZ') this.actions.punchPressed = true;
+        if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
+          this.actions.dashPressed = true;
+          this.dashHoldKey = true;
+        }
+      }
+      this.keys.add(code);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const code = e.code;
+      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
+        if (this.dashHoldKey) this.actions.dashReleased = true;
+        this.dashHoldKey = false;
+      }
+      this.keys.delete(code);
+    });
+  }
+
+  _bindAnalog() {
+    const zone = document.getElementById('analog-zone');
+    const base = document.getElementById('analog-base');
+    const stick = document.getElementById('analog-stick');
+    if (!zone || !base || !stick) return;
+
+    const updateStick = (clientX, clientY) => {
+      const rect = base.getBoundingClientRect();
+      const maxRadius = Math.max(28, rect.width * 0.34);
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      stick.style.transform = `translate(${dx}px, ${dy}px)`;
+      this.analog.x = dx / maxRadius;
+      this.analog.y = dy / maxRadius;
+    };
+
+    const resetStick = () => {
+      this.analog.active = false;
+      this.analog.pointerId = null;
+      this.analog.x = 0;
+      this.analog.y = 0;
+      stick.style.transform = 'translate(0px, 0px)';
+    };
+
+    zone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (this.analog.active && this.analog.pointerId !== null) return;
+      zone.setPointerCapture(e.pointerId);
+      this.analog.active = true;
+      this.analog.pointerId = e.pointerId;
+      updateStick(e.clientX, e.clientY);
+    });
+
+    zone.addEventListener('pointermove', (e) => {
+      if (!this.analog.active || e.pointerId !== this.analog.pointerId) return;
+      updateStick(e.clientX, e.clientY);
+    });
+
+    const onEnd = (e) => {
+      if (e.pointerId === this.analog.pointerId) resetStick();
+    };
+    zone.addEventListener('pointerup', onEnd);
+    zone.addEventListener('pointercancel', onEnd);
+    zone.addEventListener('lostpointercapture', resetStick);
+  }
+
+  _bindActionButtons() {
+    const buttons = document.querySelectorAll('.act-btn');
+    buttons.forEach((btn) => {
+      const action = btn.dataset.action;
+      let activePointerId = null;
+
+      const setActionState = (isDown) => {
+        if (action === 'jump') {
+          this.actions.jump = isDown;
+          if (isDown) this.actions.jumpPressed = true;
+        } else if (action === 'punch') {
+          this.actions.punch = isDown;
+          if (isDown) this.actions.punchPressed = true;
+        } else if (action === 'dash') {
+          if (isDown && !this.dashHoldBtn) {
+            this.actions.dashPressed = true;
+          } else if (!isDown && this.dashHoldBtn) {
+            this.actions.dashReleased = true;
+          }
+          this.dashHoldBtn = isDown;
+          this.actions.dash = isDown;
+        } else if (action === 'crouch') {
+          this.actions.crouch = isDown;
+        }
+      };
+
+      const press = (e) => {
+        e.preventDefault();
+        if (activePointerId !== null) return;
+        activePointerId = e.pointerId;
+        btn.setPointerCapture(e.pointerId);
+        btn.classList.add('active');
+        setActionState(true);
+      };
+
+      const release = (e) => {
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+        e.preventDefault();
+        activePointerId = null;
+        btn.classList.remove('active');
+        setActionState(false);
+      };
+
+      btn.addEventListener('pointerdown', press);
+      btn.addEventLison="dash">DASH<small>SHIFT/K</small></button>
+      <button class="act-btn" id="btn-crouch" data-action="crouch">CROUCH<small>S</small></button>
+      <button class="act-btn primary" id="btn-jump" data-action="jump">JUMP<small>SPACE/W</small></button>
+    </div>
+
+    <div id="hotbar">
+      <div id="hotbar-slots"></div>
+      <button id="bag-button" aria-label="Buka tas">🎒</button>
+    </div>
+
+    <div id="inventory-panel" aria-hidden="true">
+      <div class="inventory-window">
+        <header><strong>TAS / INVENTORY</strong><button id="inventory-close">✕</button></header>
+        <p>Pilih item untuk memasang ke hotbar. Inventory lanjutan berisi 32 slot.</p>
+        <div id="inventory-grid"></div>
+      </div>
+    </div>
+
+        <div id="loading-screen" aria-hidden="false">
+      <div class="loading-box">
+        <h2>AMOONLOST'THEORCHIDS</h2>
+        <p id="loading-status">Memuat aset &amp; menyiapkan dunia...</p>
+        <div class="loading-bar-wrap">
+          <div id="loading-bar-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="overlay">
+      <div class="card">
+        <h1 id="overlay-title">AMOONLOST'THEORCHIDS</h1>
+        <p id="overlay-sub">
+          Platformer 2D Nusantara dengan depth scaling atas–bawah (ArrowUp/ArrowDown atau analog),
+          collision wood berbasis kedalaman, jongkok, dash, pukul, dan musuh folklor.
+        </p>
+        <button class="play-btn" id="btn-start">MULAI BERMAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+const CONFIG = {
+  viewWidth: 960,
+  viewHeight: 540,
+  tileSize: 48,
+  gravity: 1950,
+  maxFallSpeed: 920,
+
+  depth: {
+    minScale: 0.78,
+    maxScale: 1.18,
+    smoothSpeed: 12,
+    laneTopOffset: -44,
+    laneBottomOffset: 34,
+    moveSpeed: 1.05,
+    woodDepthTolerance: 0.14,
+    shadowBaseWidth: 34,
+    shadowBaseHeight: 10,
+    shadowMinAlpha: 0.16,
+    shadowMaxAlpha: 0.52,
+  },
+
+  palette: {
+    outline: '#24192b',
+    skyTop: '#cbe6e3',
+    skyMid: '#e8d8c8',
+    skyBottom: '#f7c99c',
+    mountainFar: '#9eb6be',
+    mountainNear: '#7d9b9e',
+    soilTop: '#6da37d',
+    soilBody: '#a96c4d',
+    soilDark: '#7c4a35',
+    batikGold: '#e7b56a',
+    batikCream: '#fff3db',
+    terracotta: '#d96b52',
+    skin: '#f2be96',
+    skinShadow: '#cf936c',
+    clothBlue: '#3b6e8c',
+    clothIndigo: '#284963',
+    enemyPurple: '#7a4e8d',
+    enemyTeal: '#3d8b85',
+  },
+
+  player: {
+    maxHp: 5,
+    moveSpeed: 290,
+    crouchSpeed: 145,
+    jumpVelocity: -700,
+    dashSpeed: 900,
+    dashDuration: 0.24,
+    dashCooldown: 3.0,
+    punchDuration: 0.22,
+    punchCooldown: 0.34,
+    invulnDuration: 1.0,
+    width: 34,
+    standingHeight: 68,
+    crouchingHeight: 42,
+  },
+};
+
+const LEVEL_DATA = {
+  width: 8640,
+  spawn: { x: 120, y: 360 },
+  goal: { x: 8420, y: 348, width: 84, height: 112 },
+
+  platforms: [
+    { x: -12000, y: 460, w: 36000, h: 4000, kind: 'ground' },
     { x: 360, y: 350, w: 160, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
     { x: 640, y: 270, w: 170, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
     { x: 1260, y: 345, w: 180, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
