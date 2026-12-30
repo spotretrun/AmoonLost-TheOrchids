@@ -2692,11 +2692,13 @@ function setupAim() {
 const FIXED_GROUND_OFFSET_Y = -112;
 
 function getDepthOffsetY(z = depthZ) {
-  // Rentang depth diperpanjang ke foreground agar ArrowDown dapat
-  // membawa player melewati garis merah menuju jalur hijau pada referensi.
+  // Pertahankan posisi depth lama sampai z=1.0, lalu perluas area gerak
+  // ke bawah tanpa menambahkan bangunan/foreground buatan.
   const topLift = FIXED_GROUND_OFFSET_Y;
-  const bottomDrop = 104;
-  return topLift + (bottomDrop - topLift) * z;
+  const originalBottomDrop = 104;
+  const originalRange = topLift + (originalBottomDrop - topLift) * Math.min(1, z);
+  const extraForeground = Math.max(0, z - 1) * 300;
+  return originalRange + extraForeground;
 }
 
 function getSupportSurfaceY() {
@@ -2719,9 +2721,9 @@ function updateDepthScale(dt) {
   const d = CONFIG.depth;
   const depthInput = input.getDepthInput();
   if (Math.abs(depthInput) > 0.05) {
-    depthZ = Math.max(0, Math.min(1, depthZ + depthInput * d.moveSpeed * dt));
+    depthZ = Math.max(0, Math.min(1.55, depthZ + depthInput * d.moveSpeed * dt));
   }
-  const target = d.minScale + (d.maxScale - d.minScale) * depthZ;
+  const target = d.minScale + (d.maxScale - d.minScale) * Math.min(1, depthZ);
   const alpha = 1 - Math.exp(-d.smoothSpeed * dt);
   depthScale += (target - depthScale) * alpha;
 }
@@ -2916,7 +2918,8 @@ function update(dt) {
   const headAnchorY = playerVisualY - player.height * 0.85;
   const analogLeadX = input.analog.active ? input.analog.x * 72 : 0;
   const analogLeadY = input.analog.active ? input.analog.y * 44 : 0;
-  const upBiasY = depthZ < 0.5 ? -44 * (0.5 - depthZ) * 2 : 14 * (depthZ - 0.5) * 2;
+  const cameraDepth = Math.min(1, depthZ);
+  const upBiasY = cameraDepth < 0.5 ? -44 * (0.5 - cameraDepth) * 2 : 14 * (cameraDepth - 0.5) * 2;
   const targetCamX = player.x + analogLeadX - CONFIG.viewWidth / 2;
   const targetCamY = (headAnchorY - CONFIG.viewHeight * 0.44) + upBiasY + analogLeadY;
   cameraX += (Math.max(0, Math.min(level.width - CONFIG.viewWidth, targetCamX)) - cameraX) * Math.min(1, 10 * dt);
@@ -2924,66 +2927,6 @@ function update(dt) {
   syncHud();
 }
 
-
-// Rumah foreground hanya muncul ketika player benar-benar memasuki depth paling depan.
-// Pada depth normal (termasuk saat game baru dimulai), rumah tidak dirender.
-function drawForegroundNeighborhood(ctx, cameraX, amount) {
-  const SHOW_FROM = 0.84;
-  const FULL_AT = 0.98;
-  if (amount < SHOW_FROM) return;
-  const t = Math.max(0, Math.min(1, (amount - SHOW_FROM) / (FULL_AT - SHOW_FROM)));
-  // Ease-in halus agar bangunan muncul seiring player mendekati foreground.
-  const alpha = t * t * (3 - 2 * t);
-  if (alpha <= 0.01) return;
-
-  const baseY = CONFIG.viewHeight + 34;
-  // Bangunan dibuat lebih tinggi agar benar-benar menjadi occluder di depan player.
-  const houses = [
-    { x: -110, w: 205, h: 300, wall: '#e8d8c0', roof: '#914b43', trim: '#4b4148', win: '#8eb8c7' },
-    { x: 95, w: 238, h: 340, wall: '#d8c5a9', roof: '#a85b45', trim: '#4b4148', win: '#9fc6d0' },
-    { x: 333, w: 205, h: 310, wall: '#eadfc9', roof: '#795346', trim: '#4b4148', win: '#8eb8c7' },
-    { x: 538, w: 245, h: 350, wall: '#d8c9b3', roof: '#89504a', trim: '#4b4148', win: '#a5cbd3' },
-    { x: 783, w: 215, h: 305, wall: '#e8d8c0', roof: '#a85b45', trim: '#4b4148', win: '#8eb8c7' },
-    { x: 998, w: 230, h: 335, wall: '#d6c5aa', roof: '#73504a', trim: '#4b4148', win: '#9fc6d0' },
-  ];
-
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  const worldShift = -((cameraX * 0.72) % 1228);
-  for (let repeat = -1; repeat <= 1; repeat++) {
-    for (const house of houses) {
-      const x = house.x + worldShift + repeat * 1228;
-      const top = baseY - house.h;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = house.trim;
-      ctx.fillStyle = house.wall;
-      ctx.fillRect(x, top, house.w, house.h);
-      ctx.strokeRect(x, top, house.w, house.h);
-      ctx.fillStyle = house.roof;
-      ctx.beginPath();
-      ctx.moveTo(x - 12, top + 3);
-      ctx.lineTo(x + house.w * 0.5, top - 58);
-      ctx.lineTo(x + house.w + 12, top + 3);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = house.win;
-      for (let col = 0; col < 3; col++) {
-        const wx = x + 20 + col * ((house.w - 52) / 3);
-        ctx.fillRect(wx, top + 42, 30, 24);
-        ctx.strokeRect(wx, top + 42, 30, 24);
-        ctx.fillRect(wx, top + 105, 30, 24);
-        ctx.strokeRect(wx, top + 105, 30, 24);
-      }
-      ctx.fillStyle = '#6b4939';
-      ctx.fillRect(x + house.w * 0.5 - 20, top + house.h - 72, 40, 72);
-      ctx.strokeRect(x + house.w * 0.5 - 20, top + house.h - 72, 40, 72);
-    }
-  }
-  ctx.fillStyle = '#547b59';
-  ctx.fillRect(0, baseY - 12, CONFIG.viewWidth, 12);
-  ctx.restore();
-}
 
 function render() {
   const ctx = renderer.ctx;
@@ -3001,7 +2944,7 @@ function render() {
   ctx.translate(-cameraX, -cameraY);
 
   const depthOffsetY = getDepthOffsetY(depthZ);
-  // Tanah utama tetap; depth player kini dapat masuk lebih jauh ke foreground
+  // Area depth bawah diperluas tanpa menambahkan bangunan foreground
   const groundOffsetY = FIXED_GROUND_OFFSET_Y;
 
   // Lapisan pengaman sudut bawah tanah agar tidak ada celah
@@ -3094,8 +3037,6 @@ function render() {
   }
   ctx.restore();
 
-  // Rumah foreground menutupi bagian bawah player secara bertahap saat ArrowDown.
-  drawForegroundNeighborhood(ctx, cameraX, depthZ);
 }
 
 function loop(now) {
