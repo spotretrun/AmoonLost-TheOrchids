@@ -9,8 +9,11 @@ export class InputManager {
       punchPressed: false,
       dash: false,
       dashPressed: false,
+      dashReleased: false,
       crouch: false,
     };
+    this.dashHoldKey = false;
+    this.dashHoldBtn = false;
     this.keys = new Set();
     this._bindKeyboard();
     this._bindAnalog();
@@ -28,13 +31,19 @@ export class InputManager {
         if (code === 'KeyJ' || code === 'KeyZ') this.actions.punchPressed = true;
         if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
           this.actions.dashPressed = true;
+          this.dashHoldKey = true;
         }
       }
       this.keys.add(code);
     });
 
     window.addEventListener('keyup', (e) => {
-      this.keys.delete(e.code);
+      const code = e.code;
+      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
+        if (this.dashHoldKey) this.actions.dashReleased = true;
+        this.dashHoldKey = false;
+      }
+      this.keys.delete(code);
     });
   }
 
@@ -105,8 +114,13 @@ export class InputManager {
           this.actions.punch = isDown;
           if (isDown) this.actions.punchPressed = true;
         } else if (action === 'dash') {
+          if (isDown && !this.dashHoldBtn) {
+            this.actions.dashPressed = true;
+          } else if (!isDown && this.dashHoldBtn) {
+            this.actions.dashReleased = true;
+          }
+          this.dashHoldBtn = isDown;
           this.actions.dash = isDown;
-          if (isDown) this.actions.dashPressed = true;
         } else if (action === 'crouch') {
           this.actions.crouch = isDown;
         }
@@ -165,15 +179,21 @@ export class InputManager {
     return this.actions.crouch || this.keys.has('KeyS');
   }
 
+  isDashHeld() {
+    return this.dashHoldKey || this.dashHoldBtn;
+  }
+
   consumePressed() {
     const res = {
       jump: this.actions.jumpPressed,
       punch: this.actions.punchPressed,
       dash: this.actions.dashPressed,
+      dashReleased: this.actions.dashReleased,
     };
     this.actions.jumpPressed = false;
     this.actions.punchPressed = false;
     this.actions.dashPressed = false;
+    this.actions.dashReleased = false;
     return res;
   }
 }
