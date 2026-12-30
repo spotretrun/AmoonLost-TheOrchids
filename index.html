@@ -815,7 +815,7 @@ class InputManager {
     if (this.keys.has('ArrowUp')) d -= 1;
     if (this.keys.has('ArrowDown')) d += 1;
     if (d !== 0) return Math.max(-1, Math.min(1, d));
-    if (this.analog.active && Math.abs(this.analog.y) > 0.22) {
+    if (this.analog.active && Math.abs(this.analog.y) > 0.12) {
       return Math.max(-1, Math.min(1, this.analog.y));
     }
     return 0;
@@ -2004,7 +2004,6 @@ class IntroCutscene {
         minX: baseX - 140,
         maxX: baseX + 140,
         y: 460,
-        depthZ: 0.65,
         vy: 0,
         jumpOffsetY: 0,
         jumpDelayTimer: 0,
@@ -2064,6 +2063,7 @@ class IntroCutscene {
   notifyPlayerJump(player) {
     // Dinonaktifkan: NPC biasa tidak lagi ikut melompat saat player loncat
     for (const npc of this.npcs) {
+      // Warga tidak memakai fisika lompat player; tetap pada pijakan aslinya.
       npc.pendingJump = false;
       npc.jumpOffsetY = 0;
       npc.vy = 0;
@@ -2090,6 +2090,7 @@ class IntroCutscene {
       // NPC memakai koordinat pijakan tetap; tidak pernah mengikuti player.y atau lompatan player.
       npc.talkTimer = Math.max(0, npc.talkTimer - dt);
 
+      // Warga tidak memakai fisika lompat player; tetap pada pijakan aslinya.
       npc.pendingJump = false;
       npc.jumpOffsetY = 0;
       npc.vy = 0;
@@ -2212,7 +2213,7 @@ class IntroCutscene {
     for (const npc of this.npcs) {
       if (npc.x < cameraX - 180 || npc.x > cameraX + CONFIG.viewWidth + 180) continue;
       const bob = 0;
-      const npcY = npc.y + getDepthOffsetY(npc.depthZ ?? 0.65) + hoverY;
+      const npcY = npc.y + groundOffsetY + hoverY; // Kembalikan warga ke garis pijakan/lane semula; jangan ikut depthZ player.
       this._drawNpc(ctx, npc, npcY, bob, npc.talkTimer > 0);
       if (nearest && nearest.id === npc.id && npc.talkTimer <= 0) {
         this._drawBubble(ctx, npc.x, npcY - 94, '[E] Bicara', true);
