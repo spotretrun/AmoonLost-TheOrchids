@@ -1211,6 +1211,61 @@ class Renderer {
           ctx.fillRect(rx + 8, y + 18, 12, 4);
           ctx.fillRect(rx + 64, y + 78, 14, 4);
         }
+
+        // Trotoar depan: zona depth bawah dibedakan dari aspal dan
+        // dipisahkan oleh curb beton seperti referensi pengguna.
+        const curbY = y + 168;
+        const curbH = 28;
+        const sidewalkY = curbY + curbH;
+        if (sidewalkY < y + bodyH) {
+          // Permukaan trotoar / area depth bawah (bukan warna aspal).
+          ctx.fillStyle = '#858b91';
+          ctx.fillRect(x, sidewalkY, plat.w, Math.max(0, y + bodyH - sidewalkY));
+          // Garis sambungan ubin trotoar yang halus.
+          ctx.strokeStyle = 'rgba(53, 58, 66, 0.28)';
+          ctx.lineWidth = 1.5;
+          const tileW = 72;
+          const tileH = 48;
+          for (let tx = Math.floor(x / tileW) * tileW; tx < x + plat.w; tx += tileW) {
+            ctx.beginPath();
+            ctx.moveTo(tx, sidewalkY);
+            ctx.lineTo(tx, y + bodyH);
+            ctx.stroke();
+          }
+          for (let ty = sidewalkY + tileH; ty < y + bodyH; ty += tileH) {
+            ctx.beginPath();
+            ctx.moveTo(x, ty);
+            ctx.lineTo(x + plat.w, ty);
+            ctx.stroke();
+          }
+
+          // Bibir trotoar / curb: top concrete lip + face + segmented joints.
+          ctx.fillStyle = '#c6c8c5';
+          ctx.fillRect(x, curbY, plat.w, 7);
+          ctx.fillStyle = '#aeb2b2';
+          ctx.fillRect(x, curbY + 7, plat.w, curbH - 7);
+          ctx.fillStyle = 'rgba(255,255,255,0.35)';
+          ctx.fillRect(x, curbY, plat.w, 3);
+          ctx.strokeStyle = '#656b70';
+          ctx.lineWidth = 1.5;
+          for (let tx = Math.floor(x / 72) * 72; tx < x + plat.w; tx += 72) {
+            ctx.beginPath();
+            ctx.moveTo(tx, curbY + 3);
+            ctx.lineTo(tx, curbY + curbH);
+            ctx.stroke();
+          }
+          // Tekstur retak kecil pada beberapa panel beton.
+          ctx.strokeStyle = 'rgba(75,80,84,0.45)';
+          ctx.lineWidth = 1;
+          for (let tx = Math.floor(x / 216) * 216 + 24; tx < x + plat.w; tx += 216) {
+            ctx.beginPath();
+            ctx.moveTo(tx, curbY + 9);
+            ctx.lineTo(tx + 8, curbY + 14);
+            ctx.lineTo(tx + 4, curbY + 21);
+            ctx.stroke();
+          }
+        }
+
         ctx.strokeStyle = p.outline;
         ctx.lineWidth = 3;
         ctx.strokeRect(x, y, plat.w, Math.max(plat.h, 160));
