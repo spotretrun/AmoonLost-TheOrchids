@@ -518,8 +518,8 @@ const CONFIG = {
   maxFallSpeed: 920,
 
   depth: {
-    minScale: 0.78,
-    maxScale: 1.18,
+    minScale: 1.05,
+    maxScale: 1.52,
     smoothSpeed: 12,
     laneTopOffset: -44,
     laneBottomOffset: 34,
@@ -563,9 +563,9 @@ const CONFIG = {
     punchDuration: 0.22,
     punchCooldown: 0.34,
     invulnDuration: 1.0,
-    width: 34,
-    standingHeight: 68,
-    crouchingHeight: 42,
+    width: 44,
+    standingHeight: 88,
+    crouchingHeight: 54,
   },
 };
 
@@ -999,8 +999,8 @@ class Renderer {
         let hIdx = Math.abs(Math.floor(hx / 130));
         while (hx < hEnd) {
           const kind = hIdx % 5; // 0: rumah, 1: tingkat, 2: minimarket, 3: sekolah, 4: tingkat tinggi
-          const hw = kind === 3 ? 210 : (kind === 2 ? 150 : 122);
-          const hh = kind === 4 ? 195 : (kind === 1 ? 158 : (kind === 3 ? 136 : (kind === 2 ? 108 : 92)));
+          const hw = kind === 3 ? 275 : (kind === 2 ? 198 : 164);
+          const hh = kind === 4 ? 255 : (kind === 1 ? 208 : (kind === 3 ? 182 : (kind === 2 ? 146 : 128)));
           const hy = y - hh;
           ctx.strokeStyle = p.outline;
           ctx.lineWidth = 2.2;
@@ -2061,12 +2061,11 @@ class IntroCutscene {
   }
 
   notifyPlayerJump(player) {
+    // Dinonaktifkan: NPC biasa tidak lagi ikut melompat saat player loncat
     for (const npc of this.npcs) {
-      const dist = Math.hypot(npc.x - player.x, npc.y - player.y);
-      if (dist <= 440) {
-        npc.pendingJump = true;
-        npc.jumpDelayTimer = 0.08 + (npc.id % 4) * 0.045;
-      }
+      npc.pendingJump = false;
+      npc.jumpOffsetY = 0;
+      npc.vy = 0;
     }
   }
 
@@ -2374,20 +2373,7 @@ class TrafficSystem {
       const targetScale = 1.05 + v.depthZ * 0.28;
       v.depthScale += (targetScale - v.depthScale) * Math.min(1, 10 * safeDt);
 
-      // Collision: dorong player bila bersinggungan & kedalaman berdekatan
-      if (player) {
-        const sameDepth = Math.abs(v.depthZ - playerDepthZ) < 0.28;
-        const dx = player.x - v.x;
-        const dy = Math.abs(player.y - v.y);
-        const halfW = v.width * 0.55 + player.width * 0.45;
-        if (sameDepth && Math.abs(dx) < halfW && dy < 72) {
-          const pushDir = dx >= 0 ? 1 : -1;
-          player.x += pushDir * (halfW - Math.abs(dx) + 10);
-          player.vx = pushDir * Math.max(380, v.speed * 1.5);
-          player.squashX = 1.24;
-          player.squashY = 0.80;
-        }
-      }
+      // Collision pengendara/kendaraan dihapus agar player bebas bergerak
     }
   }
 
@@ -2909,7 +2895,7 @@ function update(dt) {
   }
   bullets = bullets.filter((b) => b.life > 0 && b.x > 0 && b.x < level.width && b.y > -100 && b.y < CONFIG.viewHeight + 200);
 
-  if (player.y > CONFIG.viewHeight + 130) {
+  if (player.y > CONFIG.viewHeight + 360) {
     player.hp--;
     sound.hurt();
     if (player.hp <= 0) {
@@ -2952,7 +2938,7 @@ function update(dt) {
   const targetCamX = player.x + analogLeadX - CONFIG.viewWidth / 2;
   const targetCamY = (headAnchorY - CONFIG.viewHeight * 0.44) + upBiasY + analogLeadY;
   cameraX += (Math.max(0, Math.min(level.width - CONFIG.viewWidth, targetCamX)) - cameraX) * Math.min(1, 10 * dt);
-  cameraY += (Math.max(-220, Math.min(140, targetCamY)) - cameraY) * Math.min(1, 10 * dt);
+  cameraY += (Math.max(-260, Math.min(260, targetCamY)) - cameraY) * Math.min(1, 10 * dt);
   syncHud();
 }
 
