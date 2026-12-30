@@ -3,8 +3,442 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>AmoonLost'TheOrchids</title>
-  <link rel="stylesheet" href="./style.css" />
+  <title>AmoonLost'TheOrchids (Single File v9)</title>
+  <style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  min-width: 0;
+  min-height: 0;
+  background: #14101d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+#game-wrap {
+  position: relative;
+  width: min(100vw, calc(100dvh * 16 / 9));
+  height: min(100dvh, calc(100vw * 9 / 16));
+  aspect-ratio: 16 / 9;
+  flex: 0 0 auto;
+  background: #231d33;
+  border: 2px solid #483a63;
+  border-radius: 8px;
+  overflow: hidden;
+  touch-action: none;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+#hud {
+  position: absolute;
+  inset: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) auto max(12px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  z-index: 10;
+  touch-action: none;
+}
+
+.hud-left, .hud-right {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.badge {
+  background: rgba(27, 22, 38, 0.85);
+  color: #fff6e5;
+  border: 2px solid #5a487a;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: clamp(10px, 1.5vw, 13px);
+  font-weight: 700;
+}
+
+.hud-btn {
+  pointer-events: auto;
+  background: #3a2d52;
+  color: #fff6e5;
+  border: 2px solid #7a61a6;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: clamp(10px, 1.4vw, 12px);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hud-btn:hover { background: #4d3c6d; }
+
+#analog-zone {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: clamp(132px, 22vh, 176px);
+  height: clamp(132px, 22vh, 176px);
+  z-index: 20;
+  touch-action: none;
+}
+
+#analog-base {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(27, 22, 38, 0.58);
+  border: 3px solid rgba(255, 232, 194, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+#analog-stick {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42%;
+  height: 42%;
+  margin-left: -21%;
+  margin-top: -21%;
+  border-radius: 50%;
+  background: #f4b860;
+  border: 3px solid #281c2c;
+  box-shadow: 0 4px 0 #8f5624;
+  transform: translate(0px, 0px);
+}
+
+#action-zone {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(56px, 76px));
+  gap: 10px;
+  z-index: 20;
+  touch-action: none;
+}
+
+.act-btn {
+  height: clamp(46px, 11vh, 62px);
+  border-radius: 12px;
+  background: rgba(43, 33, 61, 0.88);
+  color: #fff5e1;
+  border: 2px solid #9679c4;
+  font-weight: 800;
+  font-size: clamp(9px, 1.5vw, 12px);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 0 #1b1426;
+}
+
+.act-btn small {
+  font-size: 8px;
+  opacity: 0.75;
+  margin-top: 2px;
+}
+
+.act-btn.primary {
+  background: rgba(214, 110, 82, 0.94);
+  border-color: #ffd3a3;
+}
+
+.act-btn.active,
+.act-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #1b1426;
+  filter: brightness(1.12);
+}
+
+#aim-zone {
+  position: absolute;
+  right: calc(max(14px, env(safe-area-inset-right)) + clamp(134px, 24vw, 178px));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: clamp(84px, 15vh, 114px);
+  height: clamp(84px, 15vh, 114px);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  color: #fff;
+  font-size: 8px;
+  text-shadow: 0 1px 3px #000;
+}
+
+#aim-base {
+  width: 78%;
+  height: 78%;
+  border: 2px solid #ffffff88;
+  background: #18233366;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#aim-stick {
+  width: 38%;
+  height: 38%;
+  border-radius: 50%;
+  background: #e6b65cdd;
+  border: 2px solid #fff;
+  transform: translate(0, 0);
+}
+
+#aim-zone span {
+  position: absolute;
+  bottom: -6px;
+  white-space: nowrap;
+}
+
+#hotbar {
+  position: absolute;
+  left: 50%;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 12;
+  touch-action: none;
+}
+
+#hotbar-slots {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(18, 22, 32, 0.84);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+}
+
+.hot-slot {
+  width: clamp(32px, 5.2vw, 46px);
+  height: clamp(34px, 6.2vh, 46px);
+  border: 2px solid #9da8b8;
+  border-radius: 6px;
+  background: rgba(55, 64, 80, 0.9);
+  color: #fff;
+  font-size: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.hot-slot.selected {
+  border: 3px solid #ffd36b;
+  background: #6b5738;
+}
+
+.hot-slot b { font-size: clamp(14px, 2.4vh, 20px); }
+
+#bag-button {
+  width: clamp(36px, 5.8vw, 50px);
+  height: clamp(36px, 6.4vh, 50px);
+  border: 2px solid #d2b77e;
+  border-radius: 8px;
+  background: #443b34;
+  color: #fff;
+  font-size: clamp(16px, 3vh, 24px);
+}
+
+#inventory-panel {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.65);
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+#inventory-panel.open { display: flex; }
+
+.inventory-window {
+  width: min(560px, 90vw);
+  max-height: 82%;
+  overflow: auto;
+  background: #242b38;
+  border: 3px solid #c7a66b;
+  border-radius: 14px;
+  padding: 14px;
+  color: #fff;
+  box-shadow: 0 12px 40px #0009;
+}
+
+.inventory-window header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 18px;
+}
+
+.inventory-window header button {
+  background: #8d4d4d;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+
+.inventory-window p { font-size: 12px; color: #c7cfda; margin: 6px 0 10px; }
+
+#inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.inv-slot {
+  aspect-ratio: 1;
+  border: 1px solid #8290a3;
+  background: #394456;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.inv-slot b { font-size: 20px; }
+
+
+/* Loading Screen & Cutscene Controls Lock */
+#loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: radial-gradient(circle at 75% 22%, #3a2e4f 0%, #1a1426 68%, #100c18 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  transition: opacity 0.65s ease;
+  pointer-events: auto;
+}
+
+#loading-screen.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-box {
+  width: min(82%, 420px);
+  text-align: center;
+  color: #fff5e1;
+}
+
+.loading-box h2 {
+  font-size: clamp(18px, 3vw, 24px);
+  letter-spacing: 2px;
+  color: #ffd07b;
+  margin-bottom: 8px;
+}
+
+.loading-box p {
+  font-size: 12px;
+  color: #d6c8eb;
+  margin-bottom: 14px;
+}
+
+.loading-bar-wrap {
+  width: 100%;
+  height: 10px;
+  background: rgba(16, 12, 24, 0.85);
+  border: 2px solid #7a61a6;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+#loading-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #e06d53, #ffd07b);
+  transition: width 0.16s ease-out;
+}
+
+#game-wrap.controls-locked #analog-zone,
+#game-wrap.controls-locked #aim-zone,
+#game-wrap.controls-locked #action-zone,
+#game-wrap.controls-locked #hotbar {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+#analog-zone,
+#aim-zone,
+#action-zone,
+#hotbar {
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(19, 15, 29, 0.8);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+}
+
+#overlay.visible { display: flex; }
+
+.card {
+  width: min(90%, 440px);
+  background: #2b223d;
+  border: 3px solid #e7b56a;
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  color: #fff6e5;
+  box-shadow: 0 12px 0 #151021;
+}
+
+.card h1 { font-size: 26px; letter-spacing: 1.5px; color: #ffd07b; margin-bottom: 10px; }
+.card p { font-size: 14px; line-height: 1.55; color: #dfd4f2; margin-bottom: 18px; }
+
+.play-btn {
+  background: #e06d53;
+  color: #fff8eb;
+  border: 2px solid #ffd5a6;
+  padding: 12px 26px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #7a2f22;
+}
+
+  </style>
 </head>
 <body>
   <div id="game-wrap" class="controls-locked">
@@ -74,6 +508,2143 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js"></script>
+  <script>
+const CONFIG = {
+  viewWidth: 960,
+  viewHeight: 540,
+  tileSize: 48,
+  gravity: 1950,
+  maxFallSpeed: 920,
+
+  depth: {
+    minScale: 0.78,
+    maxScale: 1.18,
+    smoothSpeed: 12,
+    laneTopOffset: -44,
+    laneBottomOffset: 34,
+    moveSpeed: 1.05,
+    woodDepthTolerance: 0.14,
+    shadowBaseWidth: 34,
+    shadowBaseHeight: 10,
+    shadowMinAlpha: 0.16,
+    shadowMaxAlpha: 0.52,
+  },
+
+  palette: {
+    outline: '#24192b',
+    skyTop: '#cbe6e3',
+    skyMid: '#e8d8c8',
+    skyBottom: '#f7c99c',
+    mountainFar: '#9eb6be',
+    mountainNear: '#7d9b9e',
+    soilTop: '#6da37d',
+    soilBody: '#a96c4d',
+    soilDark: '#7c4a35',
+    batikGold: '#e7b56a',
+    batikCream: '#fff3db',
+    terracotta: '#d96b52',
+    skin: '#f2be96',
+    skinShadow: '#cf936c',
+    clothBlue: '#3b6e8c',
+    clothIndigo: '#284963',
+    enemyPurple: '#7a4e8d',
+    enemyTeal: '#3d8b85',
+  },
+
+  player: {
+    maxHp: 5,
+    moveSpeed: 290,
+    crouchSpeed: 145,
+    jumpVelocity: -700,
+    dashSpeed: 900,
+    dashDuration: 0.24,
+    dashCooldown: 3.0,
+    punchDuration: 0.22,
+    punchCooldown: 0.34,
+    invulnDuration: 1.0,
+    width: 34,
+    standingHeight: 68,
+    crouchingHeight: 42,
+  },
+};
+
+const LEVEL_DATA = {
+  width: 8640,
+  spawn: { x: 120, y: 360 },
+  goal: { x: 8420, y: 348, width: 84, height: 112 },
+
+  platforms: [
+    { x: -12000, y: 460, w: 36000, h: 4000, kind: 'ground' },
+    { x: 360, y: 350, w: 160, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 640, y: 270, w: 170, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 1260, y: 345, w: 180, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 1580, y: 265, w: 180, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 2320, y: 340, w: 190, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 3100, y: 360, w: 190, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 3850, y: 285, w: 210, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 4650, y: 355, w: 220, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 5450, y: 275, w: 200, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 6250, y: 345, w: 230, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+    { x: 7200, y: 285, w: 220, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
+  ],
+
+  coins: [
+    { x: 440, y: 305 }, { x: 725, y: 225 }, { x: 880, y: 415 },
+    { x: 1350, y: 300 }, { x: 1670, y: 220 }, { x: 1840, y: 415 },
+    { x: 2415, y: 295 }, { x: 2640, y: 415 }, { x: 2760, y: 415 },
+    { x: 3200, y: 315 }, { x: 3950, y: 240 }, { x: 4750, y: 310 },
+    { x: 5550, y: 230 }, { x: 6350, y: 300 }, { x: 7300, y: 240 }, { x: 8250, y: 415 },
+  ],
+
+  checkpoints: [
+    { x: 1180, y: 460, activated: false },
+    { x: 2190, y: 460, activated: false },
+    { x: 4100, y: 460, activated: false },
+    { x: 6100, y: 460, activated: false },
+  ],
+
+  enemies: [
+    { type: 'mask', x: 760, y: 460, minX: 560, maxX: 920, speed: 95, hp: 2 },
+    { type: 'spirit', x: 1520, y: 460, minX: 1160, maxX: 1890, speed: 125, hp: 2 },
+    { type: 'mask', x: 2560, y: 460, minX: 2240, maxX: 2840, speed: 115, hp: 3 },
+    { type: 'spirit', x: 3500, y: 460, minX: 3200, maxX: 3800, speed: 105, hp: 3 },
+    { type: 'mask', x: 4450, y: 460, minX: 4200, maxX: 4900, speed: 120, hp: 3 },
+    { type: 'spirit', x: 5350, y: 460, minX: 5100, maxX: 5800, speed: 130, hp: 3 },
+    { type: 'mask', x: 6900, y: 460, minX: 6600, maxX: 7500, speed: 125, hp: 4 },
+    { type: 'spirit', x: 7900, y: 460, minX: 7600, maxX: 8300, speed: 135, hp: 4 },
+  ],
+};
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+  }
+
+  ensureContext() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  toggle() {
+    this.enabled = !this.enabled;
+    return this.enabled;
+  }
+
+  tone(freq, duration = 0.1, type = 'square', volume = 0.08, slideTo = null) {
+    if (!this.enabled) return;
+    this.ensureContext();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  jump() { this.tone(260, 0.14, 'square', 0.07, 560); }
+  dash() { this.tone(520, 0.12, 'sawtooth', 0.06, 170); }
+  punch() { this.tone(190, 0.09, 'square', 0.08, 85); }
+  hitEnemy() { this.tone(340, 0.12, 'triangle', 0.12, 120); }
+  coin() {
+    this.tone(784, 0.08, 'square', 0.06);
+    setTimeout(() => this.tone(1046, 0.12, 'square', 0.06), 65);
+  }
+  hurt() { this.tone(160, 0.22, 'sawtooth', 0.1, 65); }
+  win() {
+    [523, 659, 784, 1046].forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.16, 'square', 0.07), i * 110);
+    });
+  }
+}
+
+class InputManager {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.analog = { x: 0, y: 0, active: false, pointerId: null };
+    this.actions = {
+      jump: false,
+      jumpPressed: false,
+      punch: false,
+      punchPressed: false,
+      dash: false,
+      dashPressed: false,
+      dashReleased: false,
+      crouch: false,
+    };
+    this.dashHoldKey = false;
+    this.dashHoldBtn = false;
+    this.keys = new Set();
+    this._bindKeyboard();
+    this._bindAnalog();
+    this._bindActionButtons();
+  }
+
+  _bindKeyboard() {
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+        e.preventDefault();
+      }
+      if (!this.keys.has(code)) {
+        if (code === 'Space' || code === 'KeyW') this.actions.jumpPressed = true;
+        if (code === 'KeyJ' || code === 'KeyZ') this.actions.punchPressed = true;
+        if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
+          this.actions.dashPressed = true;
+          this.dashHoldKey = true;
+        }
+      }
+      this.keys.add(code);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const code = e.code;
+      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
+        if (this.dashHoldKey) this.actions.dashReleased = true;
+        this.dashHoldKey = false;
+      }
+      this.keys.delete(code);
+    });
+  }
+
+  _bindAnalog() {
+    const zone = document.getElementById('analog-zone');
+    const base = document.getElementById('analog-base');
+    const stick = document.getElementById('analog-stick');
+    if (!zone || !base || !stick) return;
+
+    const updateStick = (clientX, clientY) => {
+      const rect = base.getBoundingClientRect();
+      const maxRadius = Math.max(28, rect.width * 0.34);
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      stick.style.transform = `translate(${dx}px, ${dy}px)`;
+      this.analog.x = dx / maxRadius;
+      this.analog.y = dy / maxRadius;
+    };
+
+    const resetStick = () => {
+      this.analog.active = false;
+      this.analog.pointerId = null;
+      this.analog.x = 0;
+      this.analog.y = 0;
+      stick.style.transform = 'translate(0px, 0px)';
+    };
+
+    zone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (this.analog.active && this.analog.pointerId !== null) return;
+      zone.setPointerCapture(e.pointerId);
+      this.analog.active = true;
+      this.analog.pointerId = e.pointerId;
+      updateStick(e.clientX, e.clientY);
+    });
+
+    zone.addEventListener('pointermove', (e) => {
+      if (!this.analog.active || e.pointerId !== this.analog.pointerId) return;
+      updateStick(e.clientX, e.clientY);
+    });
+
+    const onEnd = (e) => {
+      if (e.pointerId === this.analog.pointerId) resetStick();
+    };
+    zone.addEventListener('pointerup', onEnd);
+    zone.addEventListener('pointercancel', onEnd);
+    zone.addEventListener('lostpointercapture', resetStick);
+  }
+
+  _bindActionButtons() {
+    const buttons = document.querySelectorAll('.act-btn');
+    buttons.forEach((btn) => {
+      const action = btn.dataset.action;
+      let activePointerId = null;
+
+      const setActionState = (isDown) => {
+        if (action === 'jump') {
+          this.actions.jump = isDown;
+          if (isDown) this.actions.jumpPressed = true;
+        } else if (action === 'punch') {
+          this.actions.punch = isDown;
+          if (isDown) this.actions.punchPressed = true;
+        } else if (action === 'dash') {
+          if (isDown && !this.dashHoldBtn) {
+            this.actions.dashPressed = true;
+          } else if (!isDown && this.dashHoldBtn) {
+            this.actions.dashReleased = true;
+          }
+          this.dashHoldBtn = isDown;
+          this.actions.dash = isDown;
+        } else if (action === 'crouch') {
+          this.actions.crouch = isDown;
+        }
+      };
+
+      const press = (e) => {
+        e.preventDefault();
+        if (activePointerId !== null) return;
+        activePointerId = e.pointerId;
+        btn.setPointerCapture(e.pointerId);
+        btn.classList.add('active');
+        setActionState(true);
+      };
+
+      const release = (e) => {
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+        e.preventDefault();
+        activePointerId = null;
+        btn.classList.remove('active');
+        setActionState(false);
+      };
+
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('lostpointercapture', () => {
+        activePointerId = null;
+        btn.classList.remove('active');
+        setActionState(false);
+      });
+    });
+  }
+
+  getMoveX() {
+    if (this.analog.active && Math.abs(this.analog.x) > 0.12) {
+      return Math.max(-1, Math.min(1, this.analog.x));
+    }
+    let x = 0;
+    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
+    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;
+    return x;
+  }
+
+  getDepthInput() {
+    let d = 0;
+    if (this.keys.has('ArrowUp')) d -= 1;
+    if (this.keys.has('ArrowDown')) d += 1;
+    if (d !== 0) return Math.max(-1, Math.min(1, d));
+    if (this.analog.active && Math.abs(this.analog.y) > 0.22) {
+      return Math.max(-1, Math.min(1, this.analog.y));
+    }
+    return 0;
+  }
+
+  isCrouching() {
+    return this.actions.crouch || this.keys.has('KeyS');
+  }
+
+  isDashHeld() {
+    return this.dashHoldKey || this.dashHoldBtn;
+  }
+
+  consumePressed() {
+    const res = {
+      jump: this.actions.jumpPressed,
+      punch: this.actions.punchPressed,
+      dash: this.actions.dashPressed,
+      dashReleased: this.actions.dashReleased,
+    };
+    this.actions.jumpPressed = false;
+    this.actions.punchPressed = false;
+    this.actions.dashPressed = false;
+    this.actions.dashReleased = false;
+    return res;
+  }
+}
+
+class ParticleSystem {
+  constructor() {
+    this.items = [];
+  }
+
+  burst(x, y, color, count = 8, offsetY = 0) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 60 + Math.random() * 210;
+      this.items.push({
+        x,
+        y: y + offsetY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 70,
+        size: 4 + Math.random() * 5,
+        color,
+        life: 0.35 + Math.random() * 0.25,
+        maxLife: 0.6,
+      });
+    }
+  }
+
+  update(dt) {
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const pt = this.items[i];
+      pt.life -= dt;
+      if (pt.life <= 0) {
+        this.items.splice(i, 1);
+        continue;
+      }
+      pt.vy += 640 * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+    }
+  }
+
+  draw(ctx, cameraX) {
+    for (const pt of this.items) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(Math.round(pt.x - cameraX), Math.round(pt.y), pt.size, pt.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+
+class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
+  }
+
+  drawBackground(cameraX, time) {
+    const { viewWidth: w, viewHeight: h, palette: p } = CONFIG;
+    const ctx = this.ctx;
+
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#9bd0d8');
+    grad.addColorStop(0.45, '#e6dcc8');
+    grad.addColorStop(0.82, '#f5c293');
+    grad.addColorStop(1, '#e89e78');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Cahaya matahari hangat & aura atmosfer
+    const sunX = w * 0.78 - (cameraX * 0.03) % 120;
+    const sunY = 104;
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 150);
+    sunGlow.addColorStop(0, 'rgba(255, 248, 214, 0.92)');
+    sunGlow.addColorStop(0.35, 'rgba(255, 224, 158, 0.42)');
+    sunGlow.addColorStop(1, 'rgba(255, 200, 140, 0)');
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 150, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff5cf';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pegunungan jauh & dekat dengan gradasi kabut
+    this._drawMountains(cameraX * 0.12, 245, 130, '#8baab5');
+    this._drawMountains(cameraX * 0.24, 290, 98, '#73949c');
+    this._drawMountains(cameraX * 0.36, 335, 76, '#5c817b');
+
+    ctx.fillStyle = 'rgba(255, 248, 236, 0.72)';
+    for (let i = 0; i < 6; i++) {
+      const cx = ((i * 260 - cameraX * 0.12 + time * 10) % (w + 220)) - 100;
+      const cy = 72 + (i % 3) * 34;
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, 110, 26, 13);
+      ctx.fill();
+    }
+  }
+
+  _drawMountains(offset, baseY, height, color) {
+    const ctx = this.ctx;
+    const span = 220;
+    const startIdx = Math.floor(offset / span) - 1;
+    const count = Math.ceil(CONFIG.viewWidth / span) + 3;
+
+    ctx.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      const idx = startIdx + i;
+      const x = idx * span - offset;
+      ctx.beginPath();
+      ctx.moveTo(x, CONFIG.viewHeight);
+      ctx.lineTo(x + span * 0.5, baseY - height - ((idx * 37) % 35));
+      ctx.lineTo(x + span, CONFIG.viewHeight);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  drawShadow(x, surfaceY, depthScale, gapRatio = 1, config = CONFIG.depth) {
+    const ctx = this.ctx;
+    const clampedGap = Math.max(0.25, Math.min(1, gapRatio));
+    const rx = Math.max(6, (config.shadowBaseWidth * 0.5) * depthScale * clampedGap);
+    const ry = Math.max(2.5, (config.shadowBaseHeight * 0.5) * depthScale * clampedGap);
+    const alpha = config.shadowMinAlpha + (config.shadowMaxAlpha - config.shadowMinAlpha) * clampedGap;
+
+    ctx.save();
+    ctx.fillStyle = `rgba(20, 14, 28, ${alpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(Math.round(x), Math.round(surfaceY) + 1, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawWorld(level, cameraX, time, groundOffsetY = 0, activeDepthZ = 0.65, layerFilter = 'all') {
+    const ctx = this.ctx;
+    const p = CONFIG.palette;
+
+    for (const plat of level.platforms) {
+      if (layerFilter === 'ground_only' && plat.kind === 'wood') continue;
+      if (layerFilter === 'wood_only' && plat.kind !== 'wood') continue;
+      const x = Math.round(plat.x - cameraX);
+      const y = Math.round(plat.y + (plat.kind === 'ground' ? groundOffsetY : 0));
+
+      if (plat.kind === 'ground') {
+        const bodyH = Math.max(plat.h, CONFIG.viewHeight - y + 4200);
+        ctx.fillStyle = '#9a6549';
+        ctx.fillRect(x, y, plat.w, bodyH);
+        ctx.fillStyle = '#6fa77c';
+        ctx.fillRect(x, y, plat.w, 20);
+        ctx.fillStyle = '#b7c98a';
+        ctx.fillRect(x, y, plat.w, 6);
+        for (let tx = Math.floor(x / 48) * 48; tx < x + plat.w; tx += 48) {
+          ctx.fillStyle = '#527e61';
+          ctx.fillRect(tx + 5, y + 11, 8, 4);
+          ctx.fillRect(tx + 27, y + 8, 5, 5);
+          ctx.fillStyle = '#80513f';
+          ctx.fillRect(tx + 8, y + 36, 9, 5);
+          ctx.fillRect(tx + 30, y + 64, 7, 4);
+          ctx.fillRect(tx + 19, y + 98, 10, 5);
+        }
+        ctx.strokeStyle = p.outline;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, plat.w, Math.max(plat.h, 160));
+      } else {
+        const dMin = plat.depthMin ?? 0.35;
+        const dMax = plat.depthMax ?? 0.95;
+        const inLane = activeDepthZ >= dMin && activeDepthZ <= dMax;
+        ctx.save();
+        ctx.globalAlpha = inLane ? 1 : 0.48;
+        ctx.fillStyle = plat.kind === 'placed' ? '#929ba7' : '#c78c52';
+        ctx.strokeStyle = p.outline;
+        ctx.lineWidth = 3;
+        ctx.fillRect(x, y, plat.w, plat.h);
+        ctx.strokeRect(x, y, plat.w, plat.h);
+        ctx.fillStyle = plat.kind === 'placed' ? '#c5cbd2' : p.batikGold;
+        ctx.fillRect(x, y, plat.w, plat.kind === 'placed' ? 8 : 11);
+        ctx.restore();
+      }
+      if (plat.kind === 'placed' && typeof plat.hp === 'number' && plat.hp < plat.maxHp) {
+        ctx.strokeStyle = '#34313d';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (plat.hp <= 2) {
+          ctx.moveTo(x + 13, y + 8);
+          ctx.lineTo(x + 23, y + 21);
+          ctx.lineTo(x + 18, y + 31);
+        }
+        if (plat.hp <= 1) {
+          ctx.moveTo(x + 34, y + 7);
+          ctx.lineTo(x + 27, y + 19);
+          ctx.lineTo(x + 38, y + 32);
+        }
+        ctx.stroke();
+      }
+    }
+
+    if (layerFilter === 'wood_only') return;
+
+    for (const cp of level.checkpoints) {
+      const x = Math.round(cp.x - cameraX);
+      const y = Math.round(cp.y + groundOffsetY);
+      ctx.fillStyle = '#7c5338';
+      ctx.fillRect(x - 4, y - 64, 8, 64);
+      ctx.fillStyle = cp.activated ? '#57b884' : '#e06d53';
+      ctx.beginPath();
+      ctx.moveTo(x + 4, y - 60);
+      ctx.lineTo(x + 36, y - 48);
+      ctx.lineTo(x + 4, y - 36);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    for (const coin of level.coins) {
+      if (coin.collected) continue;
+      const bob = Math.sin(time * 5 + coin.x * 0.02) * 5;
+      const x = Math.round(coin.x - cameraX);
+      const y = Math.round(coin.y + bob);
+      ctx.fillStyle = p.batikGold;
+      ctx.strokeStyle = p.outline;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    const g = level.goal;
+    const gx = Math.round(g.x - cameraX);
+    const gy = Math.round(g.y + groundOffsetY);
+    ctx.fillStyle = p.terracotta;
+    ctx.strokeStyle = p.outline;
+    ctx.lineWidth = 3;
+    ctx.fillRect(gx, gy, 18, g.height);
+    ctx.strokeRect(gx, gy, 18, g.height);
+    ctx.fillRect(gx + g.width - 18, gy, 18, g.height);
+    ctx.strokeRect(gx + g.width - 18, gy, 18, g.height);
+    ctx.fillStyle = p.batikGold;
+    ctx.fillRect(gx - 8, gy - 14, g.width + 16, 22);
+    ctx.strokeRect(gx - 8, gy - 14, g.width + 16, 22);
+  }
+}
+
+
+class Player {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.facing = 1;
+    this.hp = CONFIG.player.maxHp;
+    this.maxHp = CONFIG.player.maxHp;
+    this.grounded = false;
+    this.groundedPlatform = null;
+    this.airJumpsUsed = 0;
+    this.crouching = false;
+    this.dashTimer = 0;
+    this.dashCooldown = 0;
+    this.dashCharging = false;
+    this.dashChargeTime = 0;
+    this.dashCurrentSpeed = CONFIG.player.dashSpeed;
+    this.dashMaxCharge = 0.85;
+    this.punchTimer = 0;
+    this.punchCooldown = 0;
+    this.punchHitIds = new Set();
+    this.punchDirX = 1;
+    this.punchDirY = 0;
+    this.invulnTimer = 0;
+    this.animTime = 0;
+    this.moveBlend = 0;
+    this.airBlend = 0;
+    this.squashX = 1;
+    this.squashY = 1;
+    this.dashGhosts = [];
+    this.ghostCaptureTimer = 0;
+    this.blockPlaceTimer = 0;
+    this.shootRecoil = 0;
+    this.slamQueued = false;
+    this.slamImpact = false;
+    this.wasGrounded = false;
+  }
+
+  get height() {
+    return this.crouching ? CONFIG.player.crouchingHeight : CONFIG.player.standingHeight;
+  }
+
+  get width() {
+    return CONFIG.player.width;
+  }
+
+  get bounds() {
+    return {
+      x: this.x - this.width / 2,
+      y: this.y - this.height,
+      w: this.width,
+      h: this.height,
+    };
+  }
+
+  getPunchHitbox() {
+    if (this.punchTimer <= 0) return null;
+    const reach = 48;
+    const thickness = 30;
+    const cx = this.x + this.punchDirX * (reach * 0.55);
+    const cy = this.y - this.height * 0.62 + this.punchDirY * (reach * 0.55);
+    const halfW = Math.abs(this.punchDirX) * reach * 0.5 + Math.abs(this.punchDirY) * thickness * 0.5;
+    const halfH = Math.abs(this.punchDirY) * reach * 0.5 + Math.abs(this.punchDirX) * thickness * 0.5;
+    return {
+      x: cx - halfW,
+      y: cy - halfH,
+      w: Math.max(18, halfW * 2),
+      h: Math.max(18, halfH * 2),
+    };
+  }
+
+  takeDamage(amount, sourceX, sound) {
+    if (this.invulnTimer > 0 || this.dashTimer > 0) return false;
+    this.hp = Math.max(0, this.hp - amount);
+    this.invulnTimer = CONFIG.player.invulnDuration;
+    const dir = this.x >= sourceX ? 1 : -1;
+    this.vx = dir * 320;
+    this.vy = -340;
+    this.grounded = false;
+    this.groundedPlatform = null;
+    this.squashX = 1.25;
+    this.squashY = 0.78;
+    sound.hurt();
+    return true;
+  }
+
+  _isPlatformActiveForDepth(platform, depthZ) {
+    if (!platform || platform.kind !== 'wood') return true;
+    const dMin = platform.depthMin ?? 0.35;
+    const dMax = platform.depthMax ?? 0.92;
+    return depthZ >= dMin && depthZ <= dMax;
+  }
+
+  update(dt, input, level, sound, particles, aimDirection = null, depthZ = 0.65, visualOffsetY = 0) {
+    const moveX = input.getMoveX();
+    const wantsCrouch = input.isCrouching();
+    const pressed = input.consumePressed();
+
+    this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    this.punchCooldown = Math.max(0, this.punchCooldown - dt);
+    this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    this.blockPlaceTimer = Math.max(0, this.blockPlaceTimer - dt);
+    this.shootRecoil = Math.max(0, this.shootRecoil - dt * 5);
+
+    if (Math.abs(moveX) > 0.08 && this.dashTimer <= 0) {
+      this.facing = moveX > 0 ? 1 : -1;
+    }
+
+    this.crouching = wantsCrouch && this.dashTimer <= 0;
+    if (!this.grounded && wantsCrouch && this.vy > 80) {
+      this.slamQueued = true;
+      this.vy = Math.max(this.vy, 680);
+    }
+
+    // Jika sedang berpijak pada wood lalu depthZ keluar dari batas wood, lepas pijakan & jatuh
+    if (this.grounded && this.groundedPlatform && this.groundedPlatform.kind === 'wood') {
+      if (!this._isPlatformActiveForDepth(this.groundedPlatform, depthZ)) {
+        this.y += 4;
+        this.grounded = false;
+        this.groundedPlatform = null;
+        this.vy = Math.max(this.vy, 140);
+      }
+    }
+
+    if (pressed.jump && (this.grounded || this.airJumpsUsed < 1)) {
+      if (!this.grounded) this.airJumpsUsed += 1;
+      else this.airJumpsUsed = 0;
+      this.vy = CONFIG.player.jumpVelocity;
+      this.grounded = false;
+      this.groundedPlatform = null;
+      particles.burst(this.x - this.facing * 10, this.y - 4 + visualOffsetY, '#e8f4f2', 12);
+      particles.burst(this.x + this.facing * 8, this.y - 8 + visualOffsetY, '#fff3db', 7);
+      this.crouching = false;
+      this.squashX = 0.78;
+      this.squashY = 1.26;
+      sound.jump();
+      particles.burst(this.x, this.y + visualOffsetY, this.airJumpsUsed ? '#8de5ff' : '#fff3db', 7);
+    }
+
+    // Sistem Dash Tahan (Charge Dash)
+    if (pressed.dash && this.dashCooldown <= 0 && this.dashTimer <= 0) {
+      this.dashCharging = true;
+      this.dashChargeTime = 0;
+    }
+
+    if (this.dashCharging) {
+      if (input.isDashHeld && input.isDashHeld() && !pressed.dashReleased) {
+        this.dashChargeTime = Math.min(this.dashMaxCharge, this.dashChargeTime + dt);
+        if (Math.random() < 0.6) {
+          particles.burst(this.x + (Math.random() - 0.5) * 28, this.y - this.height * 0.45 + visualOffsetY, '#ffd07b', 1);
+        }
+      } else {
+        // Lepas dash: tap sebentar (<0.18s) = pendek seperti semula, tahan lebih lama = sangat panjang
+        const chargeRatio = this.dashChargeTime < 0.18
+          ? 0
+          : Math.min(1, (this.dashChargeTime - 0.18) / (this.dashMaxCharge - 0.18));
+        this.dashCharging = false;
+        this.dashTimer = CONFIG.player.dashDuration + chargeRatio * 0.42;
+        this.dashCurrentSpeed = CONFIG.player.dashSpeed + chargeRatio * 560;
+        this.dashCooldown = CONFIG.player.dashCooldown * (0.45 + chargeRatio * 0.55);
+        this.vy = 0;
+        particles.burst(this.x - this.facing * 18, this.y - this.height * 0.45 + visualOffsetY, '#e8f4f2', 14 + Math.round(chargeRatio * 18));
+        particles.burst(this.x - this.facing * 30, this.y - this.height * 0.45 + visualOffsetY, '#ffd07b', 8 + Math.round(chargeRatio * 14));
+        this.squashX = 1.35 + chargeRatio * 0.25;
+        this.squashY = 0.72 - chargeRatio * 0.1;
+        sound.dash();
+      }
+    }
+
+    if (pressed.punch && this.punchCooldown <= 0 && this.punchTimer <= 0) {
+      this.punchTimer = CONFIG.player.punchDuration;
+      this.punchCooldown = CONFIG.player.punchCooldown;
+      this.punchHitIds.clear();
+      const dx = aimDirection?.active ? aimDirection.x : (moveX || this.facing);
+      const dy = aimDirection?.active ? aimDirection.y : 0;
+      const magnitude = Math.hypot(dx, dy) || 1;
+      this.punchDirX = dx / magnitude;
+      this.punchDirY = dy / magnitude;
+      if (Math.abs(this.punchDirX) > 0.18) this.facing = this.punchDirX > 0 ? 1 : -1;
+      sound.punch();
+    }
+
+    if (this.dashTimer > 0) {
+      this.dashTimer -= dt;
+      this.vx = this.facing * this.dashCurrentSpeed;
+      if (Math.random() < 0.85) {
+        particles.burst(this.x - this.facing * 22, this.y - this.height / 2 + visualOffsetY, '#e8f4f2', 2);
+        if (this.grounded) particles.burst(this.x - this.facing * 18, this.y - 3 + visualOffsetY, '#9a765a', 2);
+      }
+    } else {
+      const speed = this.crouching ? CONFIG.player.crouchSpeed : CONFIG.player.moveSpeed;
+      const targetVx = moveX * speed;
+      const accel = this.grounded ? 22 : 12;
+      this.vx += (targetVx - this.vx) * Math.min(1, accel * dt);
+    }
+
+    if (this.punchTimer > 0) this.punchTimer -= dt;
+
+    if (this.dashTimer <= 0) {
+      this.vy = Math.min(CONFIG.maxFallSpeed, this.vy + CONFIG.gravity * dt);
+    }
+
+    this.x += this.vx * dt;
+    this.x = Math.max(24, Math.min(level.width - 24, this.x));
+
+    const wasAirborne = !this.grounded;
+    const prevBottom = this.y;
+    this.y += this.vy * dt;
+    this.grounded = false;
+    this.groundedPlatform = null;
+
+    for (const p of level.platforms) {
+      if (p.kind === 'wood' && !this._isPlatformActiveForDepth(p, depthZ)) continue;
+
+      const withinX = this.x + this.width * 0.42 > p.x && this.x - this.width * 0.42 < p.x + p.w;
+      const prevTop = prevBottom - this.height;
+      const nowTop = this.y - this.height;
+
+      if (withinX && this.vy >= 0 && prevBottom <= p.y + 14 && this.y >= p.y) {
+        if (!this.grounded && this.vy > 260) {
+          this.squashX = 1.2;
+          this.squashY = 0.82;
+        }
+        this.y = p.y;
+        const slamLanding = this.slamQueued;
+        this.vy = 0;
+        this.grounded = true;
+        this.groundedPlatform = p;
+        this.airJumpsUsed = 0;
+        if (wasAirborne && !slamLanding && prevBottom < p.y - 12) {
+          particles.burst(this.x, this.y - 3 + visualOffsetY, '#c9ad87', 10);
+          particles.burst(this.x - 14, this.y - 2 + visualOffsetY, '#9b765b', 6);
+        }
+        if (slamLanding) {
+          this.slamQueued = false;
+          this.slamImpact = true;
+          this.squashX = 1.48;
+          this.squashY = 0.58;
+          particles.burst(this.x, this.y - 5 + visualOffsetY, '#d9c39a', 38);
+          particles.burst(this.x - 25, this.y - 2 + visualOffsetY, '#9b765b', 28);
+          particles.burst(this.x + 25, this.y - 2 + visualOffsetY, '#b58a62', 28);
+        }
+      } else if (withinX && this.vy < 0 && prevTop >= p.y + p.h - 14 && nowTop <= p.y + p.h) {
+        // Collision kepala / ceiling terhadap wood (atau balok) di atas kepala saat lompat
+        this.y = p.y + p.h + this.height;
+        this.vy = 0;
+        this.squashX = 1.16;
+        this.squashY = 0.84;
+        particles.burst(this.x, this.y - this.height, '#d9c39a', 6);
+      }
+    }
+
+    this.squashX += (1 - this.squashX) * Math.min(1, 14 * dt);
+    this.squashY += (1 - this.squashY) * Math.min(1, 14 * dt);
+
+    const depthMove = input.getDepthInput ? Math.abs(input.getDepthInput()) : 0;
+    const speedRatio = Math.min(1, Math.max(Math.abs(this.vx) / CONFIG.player.moveSpeed, depthMove * 0.65));
+    const targetMoveBlend = this.grounded ? speedRatio : speedRatio * 0.45;
+    this.moveBlend += (targetMoveBlend - this.moveBlend) * Math.min(1, 12 * dt);
+    this.airBlend += ((this.grounded ? 0 : 1) - this.airBlend) * Math.min(1, 14 * dt);
+    this.animTime += dt * (2.2 + speedRatio * 10.5);
+
+    this.dashGhosts = this.dashGhosts.filter((ghost) => {
+      ghost.life -= dt;
+      return ghost.life > 0;
+    });
+    if (this.dashTimer > 0) {
+      this.ghostCaptureTimer -= dt;
+      if (this.ghostCaptureTimer <= 0) {
+        this.dashGhosts.push({
+          x: this.x,
+          y: this.y,
+          facing: this.facing,
+          crouching: this.crouching,
+          squashX: this.squashX,
+          squashY: this.squashY,
+          animTime: this.animTime,
+          moveBlend: this.moveBlend,
+          airBlend: this.airBlend,
+          life: 0.19,
+          maxLife: 0.19,
+        });
+        this.ghostCaptureTimer = 0.035;
+      }
+    } else {
+      this.ghostCaptureTimer = 0;
+    }
+  }
+
+  draw(ctx, cameraX, skipGhosts = false) {
+    if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 16) % 2 === 0) return;
+
+    if (!skipGhosts && this.dashGhosts.length) {
+      const current = {
+        x: this.x,
+        y: this.y,
+        facing: this.facing,
+        crouching: this.crouching,
+        squashX: this.squashX,
+        squashY: this.squashY,
+        animTime: this.animTime,
+        moveBlend: this.moveBlend,
+        airBlend: this.airBlend,
+      };
+      for (const ghost of this.dashGhosts) {
+        const alpha = Math.max(0, ghost.life / ghost.maxLife) * 0.3;
+        Object.assign(this, ghost);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        this.draw(ctx, cameraX, true);
+        ctx.restore();
+      }
+      Object.assign(this, current);
+    }
+
+    const p = CONFIG.palette;
+    const sx = Math.round(this.x - cameraX);
+    const sy = Math.round(this.y);
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(this.facing * this.squashX, this.squashY);
+
+    const walkAmp = this.moveBlend * (this.crouching ? 0.42 : 0.85);
+    const stride = Math.sin(this.animTime) * walkAmp;
+    const stepBob = Math.abs(Math.cos(this.animTime)) * this.moveBlend * (this.crouching ? 2.5 : 5.5);
+    const idleBob = Math.sin(this.animTime * 0.5) * 1.4 * (1 - this.moveBlend);
+    const bodyBob = Math.round(stepBob + idleBob);
+    const torsoLean = this.moveBlend * (this.crouching ? 0.14 : 0.09) + this.airBlend * (this.vy < 0 ? -0.06 : 0.08);
+
+    if (this.dashTimer > 0) {
+      ctx.rotate(this.grounded ? Math.sin((CONFIG.player.dashDuration - this.dashTimer) * Math.PI * 8) * 0.24 : -0.32);
+    }
+
+    const hipY = this.crouching ? -24 : -32;
+    const torsoTopY = this.crouching ? -42 : -56;
+    const torsoH = Math.max(16, hipY - torsoTopY + 6);
+    const neckY = torsoTopY - 2;
+    const headY = neckY - 11;
+
+    this._drawPixelLimb(ctx, -5, hipY, -stride * 1.15 - (this.crouching ? 0.55 : 0), this.crouching ? 16 : 26, 8, '#e3e6ea', '#d0d5dc');
+    this._drawPixelLimb(ctx, -6, torsoTopY + 6, stride * 0.75, 20, 7, p.skinShadow, p.outline);
+
+    ctx.fillStyle = '#171a22';
+    ctx.strokeStyle = p.outline;
+    ctx.lineWidth = 3;
+    ctx.fillRect(-14, torsoTopY - bodyBob * 0.35, 28, torsoH);
+    ctx.strokeRect(-14, torsoTopY - bodyBob * 0.35, 28, torsoH);
+    ctx.fillStyle = '#262c38';
+    ctx.fillRect(-15, torsoTopY - bodyBob * 0.35, 30, 6);
+    ctx.strokeRect(-15, torsoTopY - bodyBob * 0.35, 30, 6);
+    ctx.fillStyle = '#303641';
+    ctx.fillRect(-9, torsoTopY + torsoH - 12 - bodyBob * 0.35, 18, 6);
+    ctx.strokeRect(-9, torsoTopY + torsoH - 12 - bodyBob * 0.35, 18, 6);
+    ctx.fillStyle = '#474f5e';
+    ctx.fillRect(-2, torsoTopY + 7 - bodyBob * 0.35, 4, 10);
+
+    ctx.fillStyle = '#e9edf0';
+    ctx.fillRect(-13, hipY - 4, 26, 6);
+    ctx.strokeRect(-13, hipY - 4, 26, 6);
+
+    ctx.fillStyle = p.skinShadow;
+    ctx.fillRect(-5, neckY - 5 - bodyBob * 0.4, 10, 8);
+    ctx.strokeRect(-5, neckY - 5 - bodyBob * 0.4, 10, 8);
+    ctx.fillStyle = '#292e39';
+    ctx.fillRect(-16, neckY - 1 - bodyBob * 0.4, 32, 14);
+    ctx.strokeRect(-16, neckY - 1 - bodyBob * 0.4, 32, 14);
+
+    ctx.save();
+    ctx.translate(Math.round(this.moveBlend * 1.5), Math.round(headY - bodyBob * 0.55));
+    ctx.rotate(this.crouching ? 0.1 : -stride * 0.05 - torsoLean * 0.4);
+    ctx.fillStyle = p.skin;
+    ctx.fillRect(-13, -15, 26, 24);
+    ctx.strokeRect(-13, -15, 26, 24);
+
+    ctx.fillStyle = p.outline;
+    ctx.fillRect(4, -5, 4, 5);
+    ctx.fillRect(3, -9, 6, 2);
+
+    ctx.fillStyle = '#20202a';
+    ctx.beginPath();
+    ctx.moveTo(-13, -13);
+    ctx.lineTo(-15, -22);
+    ctx.lineTo(-7, -19);
+    ctx.lineTo(-3, -27);
+    ctx.lineTo(1, -19);
+    ctx.lineTo(8, -25);
+    ctx.lineTo(9, -17);
+    ctx.lineTo(14, -13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#343b4a';
+    ctx.fillRect(-15, -22, 30, 9);
+    ctx.strokeRect(-15, -22, 30, 9);
+    ctx.fillRect(-18, -17, 8, 5);
+    ctx.strokeRect(-18, -17, 8, 5);
+    ctx.fillStyle = '#596477';
+    ctx.fillRect(9, -20, 7, 3);
+    ctx.restore();
+
+    this._drawPixelLimb(ctx, 5, hipY, stride * 1.15 + (this.crouching ? 0.5 : 0), this.crouching ? 16 : 26, 8, '#f0f0ed', '#e2e6ec');
+
+    let armAngle = -stride * 0.78;
+    if (this.punchTimer > 0) {
+      const localX = this.punchDirX * this.facing;
+      armAngle = Math.atan2(localX, this.punchDirY) - Math.PI;
+    } else if (this.crouching) {
+      armAngle = 0.55;
+    }
+    const punchReach = this.punchTimer > 0 ? 32 : 20;
+    this._drawPixelLimb(ctx, 5, torsoTopY + 6 - bodyBob * 0.35, armAngle, punchReach, 7, p.skin, p.outline);
+
+    if (this.punchTimer > 0) {
+      const fistX = 5 - Math.sin(armAngle) * punchReach;
+      const fistY = torsoTopY + 6 - bodyBob * 0.35 + Math.cos(armAngle) * punchReach;
+      ctx.fillStyle = '#ffe29a';
+      ctx.fillRect(Math.round(fistX - 8), Math.round(fistY - 8), 16, 16);
+      ctx.strokeRect(Math.round(fistX - 8), Math.round(fistY - 8), 16, 16);
+    }
+
+    if (this.blockPlaceTimer > 0) {
+      const t = this.blockPlaceTimer / 0.24;
+      ctx.save();
+      ctx.translate(7, torsoTopY + 12);
+      ctx.rotate(-0.9 * (1 - t));
+      this._drawPixelLimb(ctx, 0, 0, -0.9, 22, 7, p.skin, p.outline);
+      ctx.restore();
+    }
+
+    if (this.weaponVisible) {
+      ctx.save();
+      ctx.translate(10 - this.shootRecoil * 5, torsoTopY + 10);
+      ctx.fillStyle = '#394655';
+      ctx.fillRect(0, -7, 27, 12);
+      ctx.strokeRect(0, -7, 27, 12);
+      ctx.fillStyle = '#d5a85d';
+      ctx.fillRect(15, -5, 9, 3);
+      ctx.fillStyle = '#202936';
+      ctx.fillRect(5, 4, 7, 10);
+      ctx.strokeRect(5, 4, 7, 10);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  _drawPixelLimb(ctx, x, y, angle, length, thickness, color, footColor) {
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.rotate(angle);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = CONFIG.palette.outline;
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(-thickness / 2, 0, thickness, length);
+    ctx.strokeRect(-thickness / 2, 0, thickness, length);
+
+    ctx.fillStyle = footColor;
+    ctx.fillRect(-thickness / 2, length - 5, thickness + 5, 7);
+    ctx.strokeRect(-thickness / 2, length - 5, thickness + 5, 7);
+    ctx.restore();
+  }
+}
+
+
+class Enemy {
+  constructor(data, id) {
+    this.id = id;
+    this.type = data.type;
+    this.x = data.x;
+    this.y = data.y;
+    this.minX = data.minX;
+    this.maxX = data.maxX;
+    this.speed = data.speed;
+    this.dir = -1;
+    this.hp = data.hp;
+    this.alive = true;
+    this.hitFlash = 0;
+    this.animTime = Math.random() * 6;
+    this.width = 46;
+    this.height = 54;
+    this.attackTimer = 0;
+    this.attackCooldown = 0;
+    this.isAttacking = false;
+    this.depthZ = data.depthZ ?? 0.65;
+    this.depthScale = 1;
+    this.chaseRange = data.chaseRange ?? 280;
+    this.depthSpeed = 0.72;
+  }
+
+  get bounds() {
+    return { x: this.x - this.width / 2, y: this.y - this.height, w: this.width, h: this.height };
+  }
+
+  damage(amount, knockDir, particles) {
+    this.hp -= amount;
+    this.hitFlash = 0.16;
+    this.x += knockDir * 22;
+    particles.burst(this.x, this.y - 28, '#ffd07b', 10);
+    if (this.hp <= 0) {
+      this.alive = false;
+      particles.burst(this.x, this.y - 25, '#d96b52', 20);
+    }
+  }
+
+  update(dt, blocks = [], player = null, playerDepthZ = 0.65) {
+    if (!this.alive) return;
+    this.animTime += dt * 8;
+    this.hitFlash = Math.max(0, this.hitFlash - dt);
+    this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+    this.attackTimer = Math.max(0, this.attackTimer - dt);
+    this.isAttacking = this.attackTimer > 0;
+
+    const dx = player ? player.x - this.x : 9999;
+    const dy = player ? player.y - this.y : 9999;
+    const dz = playerDepthZ - this.depthZ;
+    const dist = Math.hypot(dx, dy);
+    const isChasing = player && dist < this.chaseRange;
+
+    if (player && Math.abs(dx) < 82 && Math.abs(dy) < 70 && Math.abs(dz) < 0.22 && this.attackCooldown <= 0) {
+      this.isAttacking = true;
+      this.attackTimer = 0.38;
+      this.attackCooldown = 1.15;
+    }
+
+    const half = this.width / 2;
+    let next = this.x;
+
+    if (isChasing) {
+      // Mengikuti player secara horizontal dan depthZ saat jaraknya dekat
+      if (Math.abs(dx) > 10) {
+        this.dir = dx >= 0 ? 1 : -1;
+        next = this.x + this.dir * (this.speed * 1.18) * dt;
+      }
+      const depthStep = this.depthSpeed * dt;
+      if (Math.abs(dz) > 0.02) {
+        this.depthZ = Math.max(0, Math.min(1, this.depthZ + Math.sign(dz) * Math.min(Math.abs(dz), depthStep)));
+      }
+    } else {
+      next = this.x + this.dir * this.speed * dt;
+      if (next <= this.minX) {
+        next = this.minX;
+        this.dir = 1;
+      } else if (next >= this.maxX) {
+        next = this.maxX;
+        this.dir = -1;
+      }
+    }
+
+    const box = { x: next - half, y: this.y - this.height, w: this.width, h: this.height };
+    const wall = blocks.find(b => box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y);
+    if (wall) {
+      next = this.dir > 0 ? wall.x - half - 0.5 : wall.x + wall.w + half + 0.5;
+      if (!isChasing) this.dir *= -1;
+    }
+
+    if (isChasing) {
+      this.x = Math.max(24, next);
+    } else {
+      this.x = Math.max(this.minX, Math.min(this.maxX, next));
+    }
+
+    const d = CONFIG.depth;
+    const targetScale = d.minScale + (d.maxScale - d.minScale) * this.depthZ;
+    this.depthScale += (targetScale - this.depthScale) * Math.min(1, 10 * dt);
+  }
+
+  draw(ctx, cameraX) {
+    if (!this.alive) return;
+    const p = CONFIG.palette;
+    const sx = Math.round(this.x - cameraX);
+    const sy = Math.round(this.y);
+    const leg = Math.sin(this.animTime) * 9;
+    const arm = this.isAttacking ? -1.05 : Math.sin(this.animTime + Math.PI) * 0.55;
+    const body = this.hitFlash > 0 ? '#fff5d6' : (this.type === 'mask' ? p.enemyPurple : p.enemyTeal);
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(this.dir, 1);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = p.outline;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * 10, -17);
+      ctx.rotate((side === -1 ? leg : -leg) * 0.045);
+      ctx.fillStyle = '#3b3445';
+      ctx.beginPath();
+      ctx.roundRect(-5, 0, 10, 17, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#c18a55';
+      ctx.fillRect(-8, 12, 16, 7);
+      ctx.strokeRect(-8, 12, 16, 7);
+      ctx.restore();
+    }
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * 15, -39);
+      ctx.rotate(side === 1 ? arm : -arm * 0.65);
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.roundRect(-5, 0, 11, 22, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#b9a0a5';
+      ctx.beginPath();
+      ctx.arc(0, 24, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.roundRect(-17, -43, 34, 30, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#9e7d88';
+    ctx.fillRect(-6, -51, 12, 10);
+    ctx.strokeRect(-6, -51, 12, 10);
+    const headBob = Math.sin(this.animTime * 2) * 1.5;
+    ctx.save();
+    ctx.translate(0, headBob);
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.roundRect(-17, -68, 34, 24, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffe17d';
+    ctx.fillRect(-10, -59, 7, 5);
+    ctx.fillRect(4, -59, 7, 5);
+    ctx.fillStyle = '#24192b';
+    ctx.fillRect(-4, -50, 8, 3);
+    ctx.fillStyle = '#d4a7a0';
+    ctx.beginPath();
+    ctx.moveTo(-14, -67);
+    ctx.lineTo(-21, -75);
+    ctx.lineTo(-8, -70);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    if (this.isAttacking) {
+      ctx.strokeStyle = '#fff0c9';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(23, -39);
+      ctx.lineTo(36, -45);
+      ctx.moveTo(26, -32);
+      ctx.lineTo(41, -32);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+class IntroCutscene {
+  constructor() {
+    this.active = false;
+    this.finished = false;
+    this.elapsed = 0;
+
+    // Durasi tiap adegan (total ~13.5 detik)
+    this.scene1End = 3.6;   // Kamera turun dari langit + angin vertikal
+    this.scene2End = 4.9;   // Letterbox sinematik muncul bertahap
+    this.scene3End = 11.4;  // Interaksi NPC + NPC lain berlari mengejar & berteriak
+    this.scene4End = 13.5;  // Letterbox menutup penuh lalu transisi ke gameplay
+
+    this.cameraYOffset = -460;
+    this.letterboxProgress = 0; // 0 = terbuka, 0.65 = letterbox sinematik, 1 = penuh
+    this.controlsRevealProgress = 0;
+
+    this.windStreaks = Array.from({ length: 28 }, (_, i) => ({
+      x: (i * 47) % CONFIG.viewWidth,
+      y: (i * 73) % CONFIG.viewHeight,
+      len: 42 + (i % 5) * 18,
+      speed: 380 + (i % 6) * 95,
+      alpha: 0.16 + (i % 4) * 0.08,
+    }));
+
+    this.npcs = [
+      {
+        id: 'elder',
+        x: 245,
+        y: 460,
+        facing: -1,
+        cloth: '#4d7c6f',
+        trim: '#e7b56a',
+        hair: '#3a3442',
+        talkPhase: 0,
+        label: 'Penjaga',
+      },
+      {
+        id: 'runner',
+        x: 690,
+        y: 460,
+        facing: -1,
+        cloth: '#b85d4b',
+        trim: '#fff3db',
+        hair: '#2b2433',
+        speed: 255,
+        chasing: false,
+        animTime: 0,
+        shout: 'Amoon! Tunggu! Ada bahaya!',
+      },
+    ];
+  }
+
+  start(player) {
+    this.active = true;
+    this.finished = false;
+    this.elapsed = 0;
+    this.cameraYOffset = -460;
+    this.letterboxProgress = 0;
+    this.controlsRevealProgress = 0;
+
+    this.npcs[0].x = player.x + 115;
+    this.npcs[0].y = player.y;
+    this.npcs[0].facing = -1;
+
+    this.npcs[1].x = player.x + 560;
+    this.npcs[1].y = player.y;
+    this.npcs[1].facing = -1;
+    this.npcs[1].chasing = false;
+    this.npcs[1].animTime = 0;
+  }
+
+  update(dt, player, groundOffsetY) {
+    if (!this.active) return { cameraX: 0, cameraY: 0, controlsUnlocked: this.finished };
+
+    this.elapsed += dt;
+    const targetCamX = Math.max(0, player.x - CONFIG.viewWidth * 0.36);
+
+    for (const s of this.windStreaks) {
+      s.y += s.speed * dt;
+      if (s.y > CONFIG.viewHeight + s.len) {
+        s.y = -s.len;
+        s.x = (s.x + 97) % CONFIG.viewWidth;
+      }
+    }
+
+    if (this.elapsed < this.scene1End) {
+      const t = easeInOutCubic(clamp01(this.elapsed / this.scene1End));
+      this.cameraYOffset = -460 * (1 - t);
+      this.letterboxProgress = 0;
+    } else if (this.elapsed < this.scene2End) {
+      this.cameraYOffset = 0;
+      const t = easeInOutCubic(clamp01((this.elapsed - this.scene1End) / (this.scene2End - this.scene1End)));
+      this.letterboxProgress = t * 0.65;
+    } else if (this.elapsed < this.scene3End) {
+      this.cameraYOffset = 0;
+      this.letterboxProgress = 0.65;
+
+      const t3 = this.elapsed - this.scene2End;
+      const elder = this.npcs[0];
+      const runner = this.npcs[1];
+
+      elder.y = player.y;
+      elder.facing = player.x < elder.x ? -1 : 1;
+      elder.talkPhase += dt * 7;
+
+      runner.y = player.y;
+      if (t3 > 1.35) {
+        runner.chasing = true;
+        runner.animTime += dt * 13;
+        const chaseTargetX = player.x + 68;
+        if (runner.x > chaseTargetX) {
+          runner.x = Math.max(chaseTargetX, runner.x - runner.speed * dt);
+          runner.facing = -1;
+        } else {
+          runner.facing = player.x < runner.x ? -1 : 1;
+        }
+      }
+    } else if (this.elapsed < this.scene4End) {
+      this.cameraYOffset = 0;
+      const t4 = clamp01((this.elapsed - this.scene3End) / (this.scene4End - this.scene3End));
+      if (t4 < 0.55) {
+        this.letterboxProgress = 0.65 + easeInOutCubic(t4 / 0.55) * 0.35;
+      } else {
+        this.letterboxProgress = 1 - easeInOutCubic((t4 - 0.55) / 0.45);
+        this.controlsRevealProgress = easeInOutCubic((t4 - 0.55) / 0.45);
+      }
+    } else {
+      this.active = false;
+      this.finished = true;
+      this.letterboxProgress = 0;
+      this.controlsRevealProgress = 1;
+    }
+
+    const camY = Math.max(-460, Math.min(120, this.cameraYOffset));
+    return {
+      cameraX: targetCamX,
+      cameraY: camY,
+      controlsUnlocked: !this.active && this.finished,
+      groundOffsetY,
+    };
+  }
+
+  drawWorldOverlay(ctx, player, groundOffsetY) {
+    if (!this.active) return;
+
+    if (this.elapsed < this.scene1End + 0.45) {
+      const fade = this.elapsed < this.scene1End
+        ? 1
+        : Math.max(0, 1 - (this.elapsed - this.scene1End) / 0.45);
+      ctx.save();
+      ctx.strokeStyle = `rgba(245, 252, 255, ${(0.55 * fade).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      for (const s of this.windStreaks) {
+        ctx.globalAlpha = s.alpha * fade;
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x - 4, s.y + s.len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (this.elapsed >= this.scene2End - 0.25 && this.elapsed < this.scene3End + 0.2) {
+      const t3 = this.elapsed - this.scene2End;
+      const elder = this.npcs[0];
+      const runner = this.npcs[1];
+
+      this._drawNpc(ctx, elder, groundOffsetY, Math.sin(elder.talkPhase) * 2.2, false);
+      this._drawNpc(ctx, runner, groundOffsetY, runner.chasing ? Math.abs(Math.sin(runner.animTime)) * 5 : 0, runner.chasing);
+
+      if (t3 > 0.25 && t3 < 2.2) {
+        this._drawBubble(ctx, (player.x + elder.x) * 0.5, player.y + groundOffsetY - 94, 'Warga: "Tenang Amoon, jalan orchid masih aman..."');
+      }
+      if (runner.chasing && t3 < 6.2) {
+        this._drawBubble(ctx, runner.x, runner.y + groundOffsetY - 98, runner.shout, true);
+      }
+    }
+  }
+
+  _drawNpc(ctx, npc, groundOffsetY, bob, isShouting) {
+    const p = CONFIG.palette;
+    const x = Math.round(npc.x);
+    const y = Math.round(npc.y + groundOffsetY);
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(npc.facing, 1);
+
+    ctx.fillStyle = 'rgba(20, 14, 28, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 18, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const stride = npc.chasing ? Math.sin(npc.animTime) * 10 : 0;
+    ctx.strokeStyle = p.outline;
+    ctx.lineWidth = 2.5;
+    ctx.fillStyle = '#d9dde3';
+    ctx.fillRect(-10, -28 + stride * 0.4, 8, 28 - stride * 0.4);
+    ctx.strokeRect(-10, -28 + stride * 0.4, 8, 28 - stride * 0.4);
+    ctx.fillRect(2, -28 - stride * 0.4, 8, 28 + stride * 0.4);
+    ctx.strokeRect(2, -28 - stride * 0.4, 8, 28 + stride * 0.4);
+
+    ctx.fillStyle = npc.cloth;
+    ctx.fillRect(-14, -55 - bob * 0.35, 28, 28);
+    ctx.strokeRect(-14, -55 - bob * 0.35, 28, 28);
+    ctx.fillStyle = npc.trim;
+    ctx.fillRect(-14, -55 - bob * 0.35, 28, 6);
+
+    ctx.fillStyle = p.skin;
+    ctx.fillRect(-12, -78 - bob * 0.5, 24, 23);
+    ctx.strokeRect(-12, -78 - bob * 0.5, 24, 23);
+
+    ctx.fillStyle = npc.hair;
+    ctx.fillRect(-13, -84 - bob * 0.5, 26, 9);
+    ctx.strokeRect(-13, -84 - bob * 0.5, 26, 9);
+
+    ctx.fillStyle = p.outline;
+    ctx.fillRect(4, -69 - bob * 0.5, 4, 4);
+    if (isShouting) {
+      ctx.fillStyle = '#ff6b57';
+      ctx.fillRect(4, -61 - bob * 0.5, 5, 5);
+    }
+
+    ctx.restore();
+  }
+
+  _drawBubble(ctx, x, y, text, urgent = false) {
+    ctx.save();
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    const padX = 10;
+    const textW = ctx.measureText(text).width;
+    const boxW = textW + padX * 2;
+    const boxH = 26;
+    const bx = Math.round(x - boxW / 2);
+    const by = Math.round(y - boxH / 2);
+
+    ctx.fillStyle = urgent ? '#fff2d6' : 'rgba(28, 22, 38, 0.92)';
+    ctx.strokeStyle = urgent ? '#e06d53' : '#e7b56a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = urgent ? '#24192b' : '#fff6e5';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  drawLetterbox(ctx) {
+    if (this.letterboxProgress <= 0.001) return;
+    const { viewWidth: w, viewHeight: h } = CONFIG;
+    const barH = (h * 0.5) * clamp01(this.letterboxProgress);
+
+    ctx.save();
+    ctx.fillStyle = '#07060a';
+    ctx.fillRect(0, 0, w, Math.ceil(barH));
+    ctx.fillRect(0, h - Math.ceil(barH), w, Math.ceil(barH));
+    ctx.restore();
+  }
+}
+
+
+const canvas = document.getElementById('game');
+const renderer = new Renderer(canvas);
+const sound = new SoundEngine();
+const input = new InputManager(canvas);
+const particles = new ParticleSystem();
+
+const $ = (id) => document.getElementById(id);
+const overlay = $('overlay');
+const overlayTitle = $('overlay-title');
+const overlaySub = $('overlay-sub');
+const btnStart = $('btn-start');
+const btnRestart = $('btn-restart');
+const btnAudio = $('btn-audio');
+const hpVal = $('hp-val');
+const coinVal = $('coin-val');
+const scoreVal = $('score-val');
+const invPanel = $('inventory-panel');
+const invGrid = $('inventory-grid');
+const hotbar = $('hotbar-slots');
+
+const items = [
+  { id: 'hand', icon: '✊', name: 'Tangan kosong' },
+  ...Array.from({ length: 39 }, () => ({ id: 'empty', icon: '', name: 'Kosong' })),
+];
+
+let selected = 0;
+let inventoryOpen = false;
+let state = 'loading';
+const introCutscene = new IntroCutscene();
+let loadingProgress = 0;
+let level;
+let player;
+let enemies = [];
+let coins = 0;
+let score = 0;
+let cameraX = 0;
+let cameraY = 0;
+let screenShake = 0;
+let time = 0;
+let lastTs = performance.now();
+let bullets = [];
+let blocks = [];
+let zoom = 1;
+let aim = { x: 1, y: 0, active: false };
+let fireClock = 0;
+let depthZ = 0.65;
+let depthScale = 1;
+
+function resetGame() {
+  level = JSON.parse(JSON.stringify(LEVEL_DATA));
+  player = new Player(level.spawn.x, level.spawn.y);
+  enemies = level.enemies.map((e, i) => new Enemy(e, i));
+  particles.items = [];
+  coins = 0;
+  score = 0;
+  cameraX = 0;
+  cameraY = 0;
+  bullets = [];
+  blocks = [];
+  fireClock = 0;
+  screenShake = 0;
+  depthZ = 0.65;
+  depthScale = CONFIG.depth.minScale + (CONFIG.depth.maxScale - CONFIG.depth.minScale) * depthZ;
+  syncHud();
+}
+
+function syncHud() {
+  hpVal.textContent = `${player.hp}/${player.maxHp}`;
+  coinVal.textContent = String(coins);
+  scoreVal.textContent = String(score);
+}
+
+function overlaps(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function showOverlay(t, s, b) {
+  overlayTitle.textContent = t;
+  overlaySub.textContent = s;
+  btnStart.textContent = b;
+  overlay.classList.add('visible');
+}
+
+function renderSlots() {
+  hotbar.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const it = items[i];
+    const b = document.createElement('button');
+    b.className = 'hot-slot' + (selected === i ? ' selected' : '');
+    b.innerHTML = `<b>${it.icon || '·'}</b><span>${it.name}</span>`;
+    b.onclick = () => {
+      selected = i;
+      renderSlots();
+    };
+    hotbar.appendChild(b);
+  }
+  renderInventory();
+}
+
+function renderInventory() {
+  invGrid.innerHTML = '';
+  for (let i = 8; i < 40; i++) {
+    const it = items[i];
+    const b = document.createElement('button');
+    b.className = 'inv-slot';
+    b.innerHTML = `<b>${it.icon || '·'}</b><span>${it.name}</span>`;
+    b.onclick = () => {
+      if (it.id !== 'empty') {
+        items[selected] = it;
+        items[i] = { id: 'empty', icon: '', name: 'Kosong' };
+        renderSlots();
+      }
+    };
+    invGrid.appendChild(b);
+  }
+}
+
+function setInventory(open) {
+  inventoryOpen = open;
+  invPanel.classList.toggle('open', open);
+  invPanel.setAttribute('aria-hidden', String(!open));
+  if (open) renderInventory();
+  lastTs = performance.now();
+}
+
+$('bag-button').addEventListener('click', () => setInventory(!inventoryOpen));
+$('inventory-close').addEventListener('click', () => setInventory(false));
+
+let pinchDistance = 0;
+let pinchZoom = 1;
+const gameWrap = $('game-wrap');
+gameWrap.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 2) {
+    pinchDistance = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    pinchZoom = zoom;
+  }
+}, { passive: true });
+
+gameWrap.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const d = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    if (pinchDistance > 0) zoom = Math.max(1, Math.min(2.15, (pinchZoom * d) / pinchDistance));
+  }
+}, { passive: false });
+
+gameWrap.addEventListener('touchend', (e) => {
+  if (e.touches.length < 2) pinchDistance = 0;
+}, { passive: true });
+gameWrap.addEventListener('touchcancel', () => {
+  pinchDistance = 0;
+}, { passive: true });
+
+function setupAim() {
+  const zone = $('aim-zone');
+  const base = $('aim-base');
+  const stick = $('aim-stick');
+  let pid = null;
+
+  const move = (e) => {
+    const r = base.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    const m = Math.max(18, r.width * 0.34);
+    const k = d > m ? m / d : 1;
+    stick.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+    if (d > 4) {
+      aim.x = dx / d;
+      aim.y = dy / d;
+      player.facing = aim.x >= 0 ? 1 : -1;
+    }
+  };
+
+  zone.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (pid !== null) return;
+    pid = e.pointerId;
+    zone.setPointerCapture(pid);
+    aim.active = true;
+    move(e);
+  });
+
+  zone.addEventListener('pointermove', (e) => {
+    if (e.pointerId === pid) move(e);
+  });
+
+  const end = (e) => {
+    if (e.pointerId !== pid) return;
+    pid = null;
+    aim.active = false;
+    stick.style.transform = 'translate(0, 0)';
+  };
+  zone.addEventListener('pointerup', end);
+  zone.addEventListener('pointercancel', end);
+  zone.addEventListener('lostpointercapture', () => {
+    pid = null;
+    aim.active = false;
+    stick.style.transform = 'translate(0, 0)';
+  });
+}
+
+const FIXED_GROUND_OFFSET_Y = -112;
+
+function getDepthOffsetY(z = depthZ) {
+  const topLift = FIXED_GROUND_OFFSET_Y;
+  const bottomDrop = 26;
+  return topLift + (bottomDrop - topLift) * z;
+}
+
+function getSupportSurfaceY() {
+  if (player.grounded && player.groundedPlatform) {
+    return player.groundedPlatform.y + (player.groundedPlatform.kind === 'ground' ? getDepthOffsetY() : 0);
+  }
+  let surfaceY = 460 + getDepthOffsetY();
+  for (const p of level.platforms) {
+    if (p.kind === 'ground') continue;
+    const dMin = p.depthMin ?? 0.35;
+    const dMax = p.depthMax ?? 0.92;
+    if (depthZ >= dMin && depthZ <= dMax && player.x >= p.x - 6 && player.x <= p.x + p.w + 6 && p.y >= player.y - 6) {
+      surfaceY = Math.min(surfaceY, p.y);
+    }
+  }
+  return surfaceY;
+}
+
+function updateDepthScale(dt) {
+  const d = CONFIG.depth;
+  const depthInput = input.getDepthInput();
+  if (Math.abs(depthInput) > 0.05) {
+    depthZ = Math.max(0, Math.min(1, depthZ + depthInput * d.moveSpeed * dt));
+  }
+  const target = d.minScale + (d.maxScale - d.minScale) * depthZ;
+  const alpha = 1 - Math.exp(-d.smoothSpeed * dt);
+  depthScale += (target - depthScale) * alpha;
+}
+
+function placeBlock(targetX = null, targetY = null) {
+  if (items[selected].id !== 'block' || state !== 'playing') return;
+  const tx = targetX ?? player.x + player.facing * 48;
+  const ty = targetY ?? player.y - 24;
+  const cx = Math.floor(tx / 48) * 48;
+  const cy = Math.floor(ty / 48) * 48;
+  const b = { x: cx, y: cy, w: 48, h: 48, kind: 'placed', hp: 3, maxHp: 3 };
+  const centerX = b.x + 24;
+  const centerY = b.y + 24;
+  const worldW = level.width ?? 3100;
+  if (b.x < 0 || b.x + b.w > worldW || b.y < 0 || b.y + b.h > CONFIG.viewHeight + 480) return;
+  const insideTerrain = level.platforms.some((p) => p.kind !== 'placed' && overlaps(p, b));
+  if (insideTerrain) return;
+  const reach = Math.hypot(centerX - player.x, centerY - (player.y - player.height * 0.45));
+  if (reach > 132) return;
+  if (blocks.some((v) => overlaps(v, b)) || overlaps(player.bounds, b)) return;
+  blocks.push(b);
+  level.platforms.push(b);
+  player.facing = centerX >= player.x ? 1 : -1;
+  player.blockPlaceTimer = 0.24;
+}
+
+function damageBlock(block, amount) {
+  block.hp = Math.max(0, (block.hp ?? 3) - amount);
+  particles.burst(block.x + 24, block.y + 24, block.hp === 0 ? '#d8dce2' : '#aeb7c2', block.hp === 0 ? 14 : 5);
+  if (block.hp <= 0) {
+    blocks = blocks.filter((v) => v !== block);
+    level.platforms = level.platforms.filter((v) => v !== block);
+    score += 10;
+  }
+}
+
+function update(dt) {
+  if (state === 'loading') {
+    loadingProgress = Math.min(100, loadingProgress + dt * 58);
+    const fill = $('loading-bar-fill');
+    const status = $('loading-status');
+    if (fill) fill.style.width = `${Math.round(loadingProgress)}%`;
+    if (status) {
+      if (loadingProgress < 45) status.textContent = 'Memuat palet & tata letak dunia...';
+      else if (loadingProgress < 85) status.textContent = 'Menyiapkan NPC & efek atmosfer...';
+      else status.textContent = 'Memulai cutscene pembuka...';
+    }
+    if (loadingProgress >= 100) {
+      const ls = $('loading-screen');
+      if (ls) ls.classList.add('fade-out');
+      resetGame();
+      introCutscene.start(player);
+      state = 'cutscene';
+      setTimeout(() => {
+        if (ls) ls.style.display = 'none';
+      }, 680);
+    }
+    return;
+  }
+
+  if (state === 'cutscene') {
+    time += dt;
+    updateDepthScale(dt);
+    const cs = introCutscene.update(dt, player, FIXED_GROUND_OFFSET_Y);
+    cameraX = Math.max(0, Math.min(level.width - CONFIG.viewWidth, cs.cameraX));
+    cameraY = cs.cameraY;
+    particles.update(dt);
+    if (cs.controlsUnlocked) {
+      state = 'playing';
+      gameWrap.classList.remove('controls-locked');
+    }
+    return;
+  }
+
+  if (state !== 'playing') return;
+  if (inventoryOpen) dt *= 0.16;
+  time += dt;
+  screenShake = Math.max(0, screenShake - dt);
+  updateDepthScale(dt);
+  const playerOnWoodForFx = player.grounded && player.groundedPlatform?.kind === 'wood';
+  const visualOffsetY = playerOnWoodForFx ? 0 : getDepthOffsetY(depthZ);
+  player.update(dt, input, level, sound, particles, aim, depthZ, visualOffsetY);
+
+  if (player.slamImpact) {
+    player.slamImpact = false;
+    screenShake = 0.32;
+    for (const e of enemies) {
+      if (e.alive && Math.abs(e.x - player.x) < 190 && Math.abs(e.y - player.y) < 100) {
+        e.damage(1, e.x >= player.x ? 1 : -1, particles);
+        e.x += (e.x >= player.x ? 1 : -1) * 95;
+      }
+    }
+  }
+
+  for (const b of blocks) {
+    const pb = player.bounds;
+    if (!overlaps(pb, b)) continue;
+    const prevX = pb.x - player.vx * dt;
+    if (player.vx > 0 && prevX + pb.w <= b.x + 8) {
+      player.x = b.x - player.width / 2;
+      player.vx = 0;
+    } else if (player.vx < 0 && prevX >= b.x + b.w - 8) {
+      player.x = b.x + b.w + player.width / 2;
+      player.vx = 0;
+    }
+  }
+
+  for (const cp of level.checkpoints) {
+    if (!cp.activated && Math.abs(player.x - cp.x) < 42 && Math.abs(player.y - cp.y) < 80) {
+      cp.activated = true;
+      level.spawn = { x: cp.x, y: cp.y - 4 };
+      score += 100;
+      particles.burst(cp.x, cp.y - 50, '#57b884', 12);
+    }
+  }
+
+  for (const c of level.coins) {
+    if (!c.collected && Math.hypot(player.x - c.x, player.y - player.height * 0.5 - c.y) < 34) {
+      c.collected = true;
+      coins++;
+      score += 50;
+      sound.coin();
+      particles.burst(c.x, c.y, '#e7b56a', 8);
+    }
+  }
+
+  const pb = player.bounds;
+  const punch = player.getPunchHitbox();
+  if (punch) {
+    for (const block of [...blocks]) {
+      const idxKey = 'block-' + blocks.indexOf(block);
+      if (overlaps(punch, block) && !player.punchHitIds.has(idxKey)) {
+        player.punchHitIds.add(idxKey);
+        damageBlock(block, 1);
+      }
+    }
+  }
+
+  for (const e of enemies) {
+    e.update(dt, blocks, player, depthZ);
+    if (!e.alive) continue;
+    const sameDepth = Math.abs(e.depthZ - depthZ) < 0.28;
+    if (punch && sameDepth && overlaps(punch, e.bounds) && !player.punchHitIds.has(e.id)) {
+      player.punchHitIds.add(e.id);
+      e.damage(1, player.facing, particles);
+      score += e.alive ? 25 : 150;
+      sound.hitEnemy();
+    }
+    if (sameDepth && overlaps(pb, e.bounds)) player.takeDamage(1, e.x, sound);
+  }
+
+  fireClock -= dt;
+  if (aim.active && items[selected].id === 'gun' && fireClock <= 0) {
+    bullets.push({
+      x: player.x + player.facing * 28,
+      y: player.y - player.height * 0.58,
+      vx: aim.x * 680,
+      vy: aim.y * 680,
+      life: 1.4,
+    });
+    player.shootRecoil = 0.18;
+    fireClock = 0.16;
+  }
+
+  for (const b of bullets) {
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.life -= dt;
+    const box = { x: b.x - 5, y: b.y - 5, w: 10, h: 10 };
+    const hitBlock = blocks.find((w) => overlaps(box, w));
+    if (hitBlock) {
+      damageBlock(hitBlock, 1);
+      b.life = 0;
+      continue;
+    }
+    for (const e of enemies) {
+      if (e.alive && overlaps(box, e.bounds)) {
+        e.damage(1, Math.sign(b.vx) || 1, particles);
+        score += e.alive ? 10 : 60;
+        b.life = 0;
+        break;
+      }
+    }
+  }
+  bullets = bullets.filter((b) => b.life > 0 && b.x > 0 && b.x < level.width && b.y > -100 && b.y < CONFIG.viewHeight + 200);
+
+  if (player.y > CONFIG.viewHeight + 130) {
+    player.hp--;
+    sound.hurt();
+    if (player.hp <= 0) {
+      state = 'gameover';
+      showOverlay('KALAH', 'Kamu jatuh atau kehabisan HP.', 'MAIN LAGI');
+    } else {
+      player.x = level.spawn.x;
+      player.y = level.spawn.y;
+      player.vx = player.vy = 0;
+      player.invulnTimer = 1.2;
+    }
+  }
+
+  if (player.hp <= 0 && state === 'playing') {
+    state = 'gameover';
+    showOverlay('GAME OVER', 'HP habis!', 'MAIN LAGI');
+  }
+
+  const g = level.goal;
+  if (player.x > g.x && player.x < g.x + g.width && Math.abs(player.y - (g.y + g.height)) < 120) {
+    state = 'win';
+    score += 300;
+    sound.win();
+    showOverlay('MENANG!', `Skor akhir: ${score} | Koin: ${coins}`, 'MAIN LAGI');
+  }
+
+  particles.update(dt);
+  cameraX = Math.max(0, Math.min(level.width - CONFIG.viewWidth, player.x - CONFIG.viewWidth / 2));
+  cameraY = Math.max(0, Math.min(120, player.y - CONFIG.viewHeight / 2));
+  syncHud();
+}
+
+function render() {
+  const ctx = renderer.ctx;
+  const w = CONFIG.viewWidth;
+  const h = CONFIG.viewHeight;
+  renderer.drawBackground(cameraX, time);
+
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  if (screenShake > 0) {
+    ctx.translate((Math.random() - 0.5) * screenShake * 34, (Math.random() - 0.5) * screenShake * 24);
+  }
+  ctx.scale(zoom, zoom);
+  ctx.translate(-w / 2, -h / 2);
+  ctx.translate(-cameraX, -cameraY);
+
+  const depthOffsetY = getDepthOffsetY(depthZ);
+  // Tanah menetap di ujung ArrowUp (-112px), tidak mengikuti analog player
+  const groundOffsetY = FIXED_GROUND_OFFSET_Y;
+
+  // Lapisan pengaman sudut bawah tanah agar tidak ada celah
+  ctx.fillStyle = '#9a6549';
+  ctx.fillRect(cameraX - 400, 460 + groundOffsetY, level.width + 800, 3200);
+
+  const woodInFront = depthZ < 0.5;
+
+  // 1. Gambar tanah, balok, koin, checkpoint, goal
+  renderer.drawWorld(level, 0, time, groundOffsetY, depthZ, 'ground_only');
+
+  // 2. Jika player berada di arrowDown (depthZ >= 0.5), wood digambar di belakang player
+  if (!woodInFront) {
+    renderer.drawWorld(level, 0, time, groundOffsetY, depthZ, 'wood_only');
+  }
+
+  // 3. Gambar musuh dengan depth scaling dan bayangan masing-masing
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    const eOffsetY = getDepthOffsetY(e.depthZ);
+    renderer.drawShadow(e.x, e.y + eOffsetY, e.depthScale, 1, CONFIG.depth);
+    ctx.save();
+    ctx.translate(e.x, e.y + eOffsetY);
+    ctx.scale(e.depthScale, e.depthScale);
+    ctx.translate(-e.x, -e.y);
+    e.draw(ctx, 0);
+    ctx.restore();
+  }
+
+  // 4. Bayangan & Player: selalu gunakan depthOffsetY saat berpijak di tanah maupun saat melompat dari tanah
+  //    agar lompatan dimulai tepat di posisi pijak (tidak melompat dari arrowDown)
+  const playerOnWood = player.grounded && player.groundedPlatform?.kind === 'wood';
+  const playerGroundLift = playerOnWood ? 0 : depthOffsetY;
+  const surfaceY = playerOnWood ? player.groundedPlatform.y : (460 + depthOffsetY);
+  const heightGap = Math.max(0, surfaceY - (player.y + playerGroundLift));
+  const gapRatio = 1 - heightGap / 260;
+  renderer.drawShadow(player.x, surfaceY, depthScale, gapRatio, CONFIG.depth);
+
+  ctx.save();
+  ctx.translate(player.x, player.y + playerGroundLift);
+  ctx.scale(depthScale, depthScale);
+  ctx.translate(-player.x, -player.y);
+  player.weaponVisible = items[selected].id === 'gun';
+  player.draw(ctx, 0);
+
+  // Indikator charge saat menahan tombol Dash
+  if (player.dashCharging && player.dashChargeTime > 0.05) {
+    const pct = Math.min(1, player.dashChargeTime / player.dashMaxCharge);
+    const barW = 40;
+    const barH = 6;
+    const bx = player.x - barW / 2;
+    const by = player.y - player.height - 18;
+    ctx.fillStyle = 'rgba(20, 14, 28, 0.78)';
+    ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+    ctx.fillStyle = pct >= 0.85 ? '#ffdf6b' : '#7ae7ff';
+    ctx.fillRect(bx, by, barW * pct, barH);
+  }
+  ctx.restore();
+
+  // 5. Jika player berada di arrowUp (depthZ < 0.5), wood digambar di depan (menutupi) player
+  if (woodInFront) {
+    renderer.drawWorld(level, 0, time, groundOffsetY, depthZ, 'wood_only');
+  }
+
+  if (state === 'cutscene') {
+    introCutscene.drawWorldOverlay(ctx, player, groundOffsetY);
+  }
+
+  particles.draw(ctx, 0);
+  for (const b of bullets) {
+    ctx.fillStyle = '#ffe18a';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  if (state === 'cutscene') {
+    introCutscene.drawLetterbox(ctx);
+  }
+}
+
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastTs) / 1000);
+  lastTs = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+btnStart.onclick = () => {
+  sound.ensureContext();
+  resetGame();
+  introCutscene.start(player);
+  gameWrap.classList.add('controls-locked');
+  state = 'cutscene';
+  overlay.classList.remove('visible');
+};
+btnRestart.onclick = () => {
+  resetGame();
+  state = 'playing';
+  overlay.classList.remove('visible');
+};
+btnAudio.onclick = () => {
+  const on = sound.toggle();
+  btnAudio.textContent = `SFX: ${on ? 'ON' : 'OFF'}`;
+};
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyB') placeBlock();
+});
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.target !== canvas || aim.active) return;
+  if (items[selected].id !== 'block' || state !== 'playing') return;
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const sx = ((e.clientX - rect.left) * CONFIG.viewWidth) / rect.width;
+  const sy = ((e.clientY - rect.top) * CONFIG.viewHeight) / rect.height;
+  const wx = (sx - CONFIG.viewWidth / 2) / zoom + CONFIG.viewWidth / 2 + cameraX;
+  const wy = (sy - CONFIG.viewHeight / 2) / zoom + CONFIG.viewHeight / 2 + cameraY;
+  placeBlock(wx, wy);
+});
+
+setupAim();
+renderSlots();
+resetGame();
+requestAnimationFrame(loop);
+  </script>
 </body>
 </html>
