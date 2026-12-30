@@ -1811,7 +1811,8 @@ class IntroCutscene {
     this.letterboxProgress = 0;
     this.controlsRevealProgress = 0;
 
-    this.hoverOffsetY = -145;
+    // Karakter dan NPC langsung berada pada garis pijakan selama cutscene.
+    this.hoverOffsetY = 0;
     this.dropVel = 0;
     this.postCutsceneDropActive = false;
 
@@ -1901,7 +1902,8 @@ class IntroCutscene {
     this.letterboxProgress = 0;
     this.controlsRevealProgress = 0;
 
-    this.hoverOffsetY = -145;
+    // Karakter dan NPC langsung berada pada garis pijakan selama cutscene.
+    this.hoverOffsetY = 0;
     this.dropVel = 0;
     this.postCutsceneDropActive = false;
 
@@ -1931,18 +1933,11 @@ class IntroCutscene {
   }
 
   update(dt, player, groundOffsetY) {
-    // Transisi melayang -> jatuh setelah cutscene selesai
-    if (!this.active && this.postCutsceneDropActive) {
-      this.dropVel = Math.min(CONFIG.maxFallSpeed, this.dropVel + CONFIG.gravity * dt);
-      this.hoverOffsetY += this.dropVel * dt;
-      if (this.hoverOffsetY >= 0) {
-        this.hoverOffsetY = 0;
-        this.dropVel = 0;
-        this.postCutsceneDropActive = false;
-      }
-    }
-
-    const sharedHover = this.active ? this.hoverOffsetY : (this.postCutsceneDropActive ? this.hoverOffsetY : 0);
+    // Tidak ada fase melayang/jatuh: semua karakter tetap di garis pijakan.
+    this.hoverOffsetY = 0;
+    this.dropVel = 0;
+    this.postCutsceneDropActive = false;
+    const sharedHover = 0;
 
     for (const npc of this.npcs) {
       // NPC memakai anchor pijakan tetap, bukan player.y yang berubah saat melompat.
@@ -2012,8 +2007,9 @@ class IntroCutscene {
       this.finished = true;
       this.letterboxProgress = 0;
       this.controlsRevealProgress = 1;
-      this.postCutsceneDropActive = true;
-      this.dropVel = 40;
+      this.postCutsceneDropActive = false;
+      this.dropVel = 0;
+      this.hoverOffsetY = 0;
     }
 
     const camY = Math.max(-460, Math.min(120, this.cameraYOffset));
@@ -2067,7 +2063,7 @@ class IntroCutscene {
   }
 
   drawNpcs(ctx, groundOffsetY, cameraX = 0, player = null) {
-    const hoverY = this.active ? this.hoverOffsetY : (this.postCutsceneDropActive ? this.hoverOffsetY : 0);
+    const hoverY = 0;
     const nearest = player ? this.getNearestNpc(player, 135) : null;
 
     for (const npc of this.npcs) {
@@ -2684,8 +2680,8 @@ function render() {
   // 4. Bayangan & Player: selalu gunakan depthOffsetY saat berpijak di tanah maupun saat melompat dari tanah
   //    agar lompatan dimulai tepat di posisi pijak (tidak melompat dari arrowDown)
   const playerOnWood = player.grounded && player.groundedPlatform?.kind === 'wood';
-  const cutsceneHover = state === 'cutscene' ? introCutscene.hoverOffsetY : (introCutscene.postCutsceneDropActive ? introCutscene.hoverOffsetY : 0);
-  const playerGroundLift = (state === 'cutscene' ? groundOffsetY : (playerOnWood ? 0 : depthOffsetY)) + cutsceneHover;
+  // Player tidak diberi offset vertikal sinematik; tampil menapak sejak cutscene dimulai.
+  const playerGroundLift = state === 'cutscene' ? groundOffsetY : (playerOnWood ? 0 : depthOffsetY);
   const surfaceY = playerOnWood ? player.groundedPlatform.y : (460 + depthOffsetY);
   const heightGap = Math.max(0, surfaceY - (player.y + playerGroundLift));
   const gapRatio = 1 - heightGap / 260;
