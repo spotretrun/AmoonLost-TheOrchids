@@ -3,13 +3,13 @@ export class ParticleSystem {
     this.items = [];
   }
 
-  burst(x, y, color, count = 8) {
+  burst(x, y, color, count = 8, offsetY = 0) {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 60 + Math.random() * 210;
       this.items.push({
         x,
-        y,
+        y: y + offsetY,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 70,
         size: 4 + Math.random() * 5,

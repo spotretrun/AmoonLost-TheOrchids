@@ -12,14 +12,33 @@ export class Renderer {
     const ctx = this.ctx;
 
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, p.skyTop);
-    grad.addColorStop(0.55, p.skyMid);
-    grad.addColorStop(1, p.skyBottom);
+    grad.addColorStop(0, '#9bd0d8');
+    grad.addColorStop(0.45, '#e6dcc8');
+    grad.addColorStop(0.82, '#f5c293');
+    grad.addColorStop(1, '#e89e78');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    this._drawMountains(cameraX * 0.16, 260, 120, p.mountainFar);
-    this._drawMountains(cameraX * 0.34, 330, 85, p.mountainNear);
+    // Cahaya matahari hangat & aura atmosfer
+    const sunX = w * 0.78 - (cameraX * 0.03) % 120;
+    const sunY = 104;
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 150);
+    sunGlow.addColorStop(0, 'rgba(255, 248, 214, 0.92)');
+    sunGlow.addColorStop(0.35, 'rgba(255, 224, 158, 0.42)');
+    sunGlow.addColorStop(1, 'rgba(255, 200, 140, 0)');
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 150, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff5cf';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pegunungan jauh & dekat dengan gradasi kabut
+    this._drawMountains(cameraX * 0.12, 245, 130, '#8baab5');
+    this._drawMountains(cameraX * 0.24, 290, 98, '#73949c');
+    this._drawMountains(cameraX * 0.36, 335, 76, '#5c817b');
 
     ctx.fillStyle = 'rgba(255, 248, 236, 0.72)';
     for (let i = 0; i < 6; i++) {
