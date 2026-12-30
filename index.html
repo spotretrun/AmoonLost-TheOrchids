@@ -800,357 +800,6 @@ class InputManager {
       };
 
       btn.addEventListener('pointerdown', press);
-      btn.addEventLison="dash">DASH<small>SHIFT/K</small></button>
-      <button class="act-btn" id="btn-crouch" data-action="crouch">CROUCH<small>S</small></button>
-      <button class="act-btn primary" id="btn-jump" data-action="jump">JUMP<small>SPACE/W</small></button>
-    </div>
-
-    <div id="hotbar">
-      <div id="hotbar-slots"></div>
-      <button id="bag-button" aria-label="Buka tas">🎒</button>
-    </div>
-
-    <div id="inventory-panel" aria-hidden="true">
-      <div class="inventory-window">
-        <header><strong>TAS / INVENTORY</strong><button id="inventory-close">✕</button></header>
-        <p>Pilih item untuk memasang ke hotbar. Inventory lanjutan berisi 32 slot.</p>
-        <div id="inventory-grid"></div>
-      </div>
-    </div>
-
-        <div id="loading-screen" aria-hidden="false">
-      <div class="loading-box">
-        <h2>AMOONLOST'THEORCHIDS</h2>
-        <p id="loading-status">Memuat aset &amp; menyiapkan dunia...</p>
-        <div class="loading-bar-wrap">
-          <div id="loading-bar-fill"></div>
-        </div>
-      </div>
-    </div>
-
-    <div id="overlay">
-      <div class="card">
-        <h1 id="overlay-title">AMOONLOST'THEORCHIDS</h1>
-        <p id="overlay-sub">
-          Platformer 2D Nusantara dengan depth scaling atas–bawah (ArrowUp/ArrowDown atau analog),
-          collision wood berbasis kedalaman, jongkok, dash, pukul, dan musuh folklor.
-        </p>
-        <button class="play-btn" id="btn-start">MULAI BERMAIN</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-const CONFIG = {
-  viewWidth: 960,
-  viewHeight: 540,
-  tileSize: 48,
-  gravity: 1950,
-  maxFallSpeed: 920,
-
-  depth: {
-    minScale: 0.78,
-    maxScale: 1.18,
-    smoothSpeed: 12,
-    laneTopOffset: -44,
-    laneBottomOffset: 34,
-    moveSpeed: 1.05,
-    woodDepthTolerance: 0.14,
-    shadowBaseWidth: 34,
-    shadowBaseHeight: 10,
-    shadowMinAlpha: 0.16,
-    shadowMaxAlpha: 0.52,
-  },
-
-  palette: {
-    outline: '#24192b',
-    skyTop: '#cbe6e3',
-    skyMid: '#e8d8c8',
-    skyBottom: '#f7c99c',
-    mountainFar: '#9eb6be',
-    mountainNear: '#7d9b9e',
-    soilTop: '#6da37d',
-    soilBody: '#a96c4d',
-    soilDark: '#7c4a35',
-    batikGold: '#e7b56a',
-    batikCream: '#fff3db',
-    terracotta: '#d96b52',
-    skin: '#f2be96',
-    skinShadow: '#cf936c',
-    clothBlue: '#3b6e8c',
-    clothIndigo: '#284963',
-    enemyPurple: '#7a4e8d',
-    enemyTeal: '#3d8b85',
-  },
-
-  player: {
-    maxHp: 5,
-    moveSpeed: 290,
-    crouchSpeed: 145,
-    jumpVelocity: -700,
-    dashSpeed: 900,
-    dashDuration: 0.24,
-    dashCooldown: 3.0,
-    punchDuration: 0.22,
-    punchCooldown: 0.34,
-    invulnDuration: 1.0,
-    width: 34,
-    standingHeight: 68,
-    crouchingHeight: 42,
-  },
-};
-
-const LEVEL_DATA = {
-  width: 8640,
-  spawn: { x: 120, y: 360 },
-  goal: { x: 8420, y: 348, width: 84, height: 112 },
-
-  platforms: [
-    { x: -12000, y: 460, w: 36000, h: 4000, kind: 'ground' },
-    { x: 360, y: 350, w: 160, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
-    { x: 640, y: 270, w: 170, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
-    { x: 1260, y: 345, w: 180, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
-    { x: 1580, y: 265, w: 180, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
-    { x: 2320, y: 340, w: 190, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
-    { x: 3100, y: 360, w: 190, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
-    { x: 3850, y: 285, w: 210, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
-    { x: 4650, y: 355, w: 220, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
-    { x: 5450, y: 275, w: 200, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
-    { x: 6250, y: 345, w: 230, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
-    { x: 7200, y: 285, w: 220, h: 28, kind: 'wood', depthMin: 0.35, depthMax: 0.92 },
-  ],
-
-  coins: [
-    { x: 440, y: 305 }, { x: 725, y: 225 }, { x: 880, y: 415 },
-    { x: 1350, y: 300 }, { x: 1670, y: 220 }, { x: 1840, y: 415 },
-    { x: 2415, y: 295 }, { x: 2640, y: 415 }, { x: 2760, y: 415 },
-    { x: 3200, y: 315 }, { x: 3950, y: 240 }, { x: 4750, y: 310 },
-    { x: 5550, y: 230 }, { x: 6350, y: 300 }, { x: 7300, y: 240 }, { x: 8250, y: 415 },
-  ],
-
-  checkpoints: [
-    { x: 1180, y: 460, activated: false },
-    { x: 2190, y: 460, activated: false },
-    { x: 4100, y: 460, activated: false },
-    { x: 6100, y: 460, activated: false },
-  ],
-
-  enemies: [
-    { type: 'mask', x: 760, y: 460, minX: 560, maxX: 920, speed: 95, hp: 2 },
-    { type: 'spirit', x: 1520, y: 460, minX: 1160, maxX: 1890, speed: 125, hp: 2 },
-    { type: 'mask', x: 2560, y: 460, minX: 2240, maxX: 2840, speed: 115, hp: 3 },
-    { type: 'spirit', x: 3500, y: 460, minX: 3200, maxX: 3800, speed: 105, hp: 3 },
-    { type: 'mask', x: 4450, y: 460, minX: 4200, maxX: 4900, speed: 120, hp: 3 },
-    { type: 'spirit', x: 5350, y: 460, minX: 5100, maxX: 5800, speed: 130, hp: 3 },
-    { type: 'mask', x: 6900, y: 460, minX: 6600, maxX: 7500, speed: 125, hp: 4 },
-    { type: 'spirit', x: 7900, y: 460, minX: 7600, maxX: 8300, speed: 135, hp: 4 },
-  ],
-};
-
-class SoundEngine {
-  constructor() {
-    this.ctx = null;
-    this.enabled = true;
-  }
-
-  ensureContext() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
-  }
-
-  toggle() {
-    this.enabled = !this.enabled;
-    return this.enabled;
-  }
-
-  tone(freq, duration = 0.1, type = 'square', volume = 0.08, slideTo = null) {
-    if (!this.enabled) return;
-    this.ensureContext();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
-
-    gain.gain.setValueAtTime(volume, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration);
-  }
-
-  jump() { this.tone(260, 0.14, 'square', 0.07, 560); }
-  dash() { this.tone(520, 0.12, 'sawtooth', 0.06, 170); }
-  punch() { this.tone(190, 0.09, 'square', 0.08, 85); }
-  hitEnemy() { this.tone(340, 0.12, 'triangle', 0.12, 120); }
-  coin() {
-    this.tone(784, 0.08, 'square', 0.06);
-    setTimeout(() => this.tone(1046, 0.12, 'square', 0.06), 65);
-  }
-  hurt() { this.tone(160, 0.22, 'sawtooth', 0.1, 65); }
-  win() {
-    [523, 659, 784, 1046].forEach((f, i) => {
-      setTimeout(() => this.tone(f, 0.16, 'square', 0.07), i * 110);
-    });
-  }
-}
-
-class InputManager {
-  constructor(canvas) {
-    this.canvas = canvas;
-    this.analog = { x: 0, y: 0, active: false, pointerId: null };
-    this.actions = {
-      jump: false,
-      jumpPressed: false,
-      punch: false,
-      punchPressed: false,
-      dash: false,
-      dashPressed: false,
-      dashReleased: false,
-      crouch: false,
-    };
-    this.dashHoldKey = false;
-    this.dashHoldBtn = false;
-    this.keys = new Set();
-    this._bindKeyboard();
-    this._bindAnalog();
-    this._bindActionButtons();
-  }
-
-  _bindKeyboard() {
-    window.addEventListener('keydown', (e) => {
-      const code = e.code;
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
-        e.preventDefault();
-      }
-      if (!this.keys.has(code)) {
-        if (code === 'Space' || code === 'KeyW') this.actions.jumpPressed = true;
-        if (code === 'KeyJ' || code === 'KeyZ') this.actions.punchPressed = true;
-        if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
-          this.actions.dashPressed = true;
-          this.dashHoldKey = true;
-        }
-      }
-      this.keys.add(code);
-    });
-
-    window.addEventListener('keyup', (e) => {
-      const code = e.code;
-      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
-        if (this.dashHoldKey) this.actions.dashReleased = true;
-        this.dashHoldKey = false;
-      }
-      this.keys.delete(code);
-    });
-  }
-
-  _bindAnalog() {
-    const zone = document.getElementById('analog-zone');
-    const base = document.getElementById('analog-base');
-    const stick = document.getElementById('analog-stick');
-    if (!zone || !base || !stick) return;
-
-    const updateStick = (clientX, clientY) => {
-      const rect = base.getBoundingClientRect();
-      const maxRadius = Math.max(28, rect.width * 0.34);
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
-      const dist = Math.hypot(dx, dy);
-      if (dist > maxRadius) {
-        dx = (dx / dist) * maxRadius;
-        dy = (dy / dist) * maxRadius;
-      }
-      stick.style.transform = `translate(${dx}px, ${dy}px)`;
-      this.analog.x = dx / maxRadius;
-      this.analog.y = dy / maxRadius;
-    };
-
-    const resetStick = () => {
-      this.analog.active = false;
-      this.analog.pointerId = null;
-      this.analog.x = 0;
-      this.analog.y = 0;
-      stick.style.transform = 'translate(0px, 0px)';
-    };
-
-    zone.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      if (this.analog.active && this.analog.pointerId !== null) return;
-      zone.setPointerCapture(e.pointerId);
-      this.analog.active = true;
-      this.analog.pointerId = e.pointerId;
-      updateStick(e.clientX, e.clientY);
-    });
-
-    zone.addEventListener('pointermove', (e) => {
-      if (!this.analog.active || e.pointerId !== this.analog.pointerId) return;
-      updateStick(e.clientX, e.clientY);
-    });
-
-    const onEnd = (e) => {
-      if (e.pointerId === this.analog.pointerId) resetStick();
-    };
-    zone.addEventListener('pointerup', onEnd);
-    zone.addEventListener('pointercancel', onEnd);
-    zone.addEventListener('lostpointercapture', resetStick);
-  }
-
-  _bindActionButtons() {
-    const buttons = document.querySelectorAll('.act-btn');
-    buttons.forEach((btn) => {
-      const action = btn.dataset.action;
-      let activePointerId = null;
-
-      const setActionState = (isDown) => {
-        if (action === 'jump') {
-          this.actions.jump = isDown;
-          if (isDown) this.actions.jumpPressed = true;
-        } else if (action === 'punch') {
-          this.actions.punch = isDown;
-          if (isDown) this.actions.punchPressed = true;
-        } else if (action === 'dash') {
-          if (isDown && !this.dashHoldBtn) {
-            this.actions.dashPressed = true;
-          } else if (!isDown && this.dashHoldBtn) {
-            this.actions.dashReleased = true;
-          }
-          this.dashHoldBtn = isDown;
-          this.actions.dash = isDown;
-        } else if (action === 'crouch') {
-          this.actions.crouch = isDown;
-        }
-      };
-
-      const press = (e) => {
-        e.preventDefault();
-        if (activePointerId !== null) return;
-        activePointerId = e.pointerId;
-        btn.setPointerCapture(e.pointerId);
-        btn.classList.add('active');
-        setActionState(true);
-      };
-
-      const release = (e) => {
-        if (activePointerId !== null && e.pointerId !== activePointerId) return;
-        e.preventDefault();
-        activePointerId = null;
-        btn.classList.remove('active');
-        setActionState(false);
-      };
-
-      btn.addEventListener('pointerdown', press);
       btn.addEventListener('pointerup', release);
       btn.addEventListener('pointercancel', release);
       btn.addEventListener('lostpointercapture', () => {
@@ -1348,20 +997,90 @@ class Renderer {
 
       if (plat.kind === 'ground') {
         const bodyH = Math.max(plat.h, CONFIG.viewHeight - y + 4200);
-        ctx.fillStyle = '#9a6549';
+        // Rumah-rumah berbeda bentuk saling berdempetan di background (bukan pijakan)
+        const housePalette = [
+          { wall: '#e8d7be', roof: '#9e4c3b', trim: '#524656', win: '#88b4c4' },
+          { wall: '#d6c3a5', roof: '#4e6378', trim: '#38323e', win: '#f2d388' },
+          { wall: '#e3cbb4', roof: '#7c5544', trim: '#4a3d47', win: '#9dc5c2' },
+          { wall: '#c7b8a1', roof: '#6b4754', trim: '#342c38', win: '#d8e3e8' },
+        ];
+        let hx = Math.floor((x - 240) / 110) * 110;
+        const hEnd = x + plat.w + 240;
+        let hIdx = Math.abs(Math.floor(hx / 110));
+        while (hx < hEnd) {
+          const pal = housePalette[hIdx % housePalette.length];
+          const hw = 110;
+          const hh = 86 + ((hIdx * 31) % 62);
+          const hy = y - hh;
+          ctx.fillStyle = pal.wall;
+          ctx.fillRect(hx, hy, hw, hh);
+          ctx.strokeStyle = p.outline;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(hx, hy, hw, hh);
+          if (hIdx % 3 === 0) {
+            ctx.fillStyle = pal.roof;
+            ctx.fillRect(hx - 3, hy - 14, hw + 6, 16);
+            ctx.strokeRect(hx - 3, hy - 14, hw + 6, 16);
+          } else {
+            ctx.fillStyle = pal.roof;
+            ctx.beginPath();
+            ctx.moveTo(hx - 4, hy + 2);
+            ctx.lineTo(hx + hw * 0.5, hy - 26);
+            ctx.lineTo(hx + hw + 4, hy + 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.fillStyle = pal.win;
+          for (let wy = hy + 18; wy < hy + hh - 26; wy += 28) {
+            ctx.fillRect(hx + 18, wy, 18, 14);
+            ctx.strokeRect(hx + 18, wy, 18, 14);
+            ctx.fillRect(hx + hw - 36, wy, 18, 14);
+            ctx.strokeRect(hx + hw - 36, wy, 18, 14);
+          }
+          ctx.fillStyle = pal.trim;
+          ctx.fillRect(hx + hw * 0.5 - 11, hy + hh - 28, 22, 28);
+          hx += hw;
+          hIdx++;
+        }
+
+        // Pohon-pohon di arrowUp (background saja, dengan animasi sway)
+        const treeSpan = 210;
+        let txTree = Math.floor((x - 120) / treeSpan) * treeSpan;
+        let tIdx = 0;
+        while (txTree < hEnd) {
+          const sway = Math.sin(time * 1.8 + tIdx * 1.3) * 5;
+          const trunkH = 44 + ((tIdx * 13) % 18);
+          const baseTy = y - 8;
+          ctx.fillStyle = '#5e4332';
+          ctx.fillRect(txTree - 5, baseTy - trunkH, 10, trunkH);
+          ctx.fillStyle = '#4e8a63';
+          ctx.beginPath();
+          ctx.arc(txTree + sway, baseTy - trunkH - 12, 26, 0, Math.PI * 2);
+          ctx.arc(txTree - 16 + sway * 0.8, baseTy - trunkH - 4, 18, 0, Math.PI * 2);
+          ctx.arc(txTree + 16 + sway * 0.8, baseTy - trunkH - 4, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#73b37c';
+          ctx.beginPath();
+          ctx.arc(txTree - 4 + sway, baseTy - trunkH - 20, 14, 0, Math.PI * 2);
+          ctx.fill();
+          txTree += treeSpan;
+          tIdx++;
+        }
+
+        // Tanah aspal jalanan abu-abu (pijakan tetap punya depth scaling)
+        ctx.fillStyle = '#4f545e';
         ctx.fillRect(x, y, plat.w, bodyH);
-        ctx.fillStyle = '#6fa77c';
-        ctx.fillRect(x, y, plat.w, 20);
-        ctx.fillStyle = '#b7c98a';
-        ctx.fillRect(x, y, plat.w, 6);
-        for (let tx = Math.floor(x / 48) * 48; tx < x + plat.w; tx += 48) {
-          ctx.fillStyle = '#527e61';
-          ctx.fillRect(tx + 5, y + 11, 8, 4);
-          ctx.fillRect(tx + 27, y + 8, 5, 5);
-          ctx.fillStyle = '#80513f';
-          ctx.fillRect(tx + 8, y + 36, 9, 5);
-          ctx.fillRect(tx + 30, y + 64, 7, 4);
-          ctx.fillRect(tx + 19, y + 98, 10, 5);
+        ctx.fillStyle = '#626873';
+        ctx.fillRect(x, y, plat.w, 16);
+        ctx.fillStyle = '#8b93a1';
+        ctx.fillRect(x, y, plat.w, 4);
+        for (let rx = Math.floor(x / 96) * 96; rx < x + plat.w; rx += 96) {
+          ctx.fillStyle = '#d9c582';
+          ctx.fillRect(rx + 14, y + 48, 44, 6);
+          ctx.fillStyle = '#3c4048';
+          ctx.fillRect(rx + 8, y + 18, 12, 4);
+          ctx.fillRect(rx + 64, y + 78, 14, 4);
         }
         ctx.strokeStyle = p.outline;
         ctx.lineWidth = 3;
@@ -1519,6 +1238,7 @@ class Player {
   }
 
   takeDamage(amount, sourceX, sound) {
+    return false;
     if (this.invulnTimer > 0 || this.dashTimer > 0) return false;
     this.hp = Math.max(0, this.hp - amount);
     this.invulnTimer = CONFIG.player.invulnDuration;
@@ -2117,14 +1837,16 @@ class IntroCutscene {
     this.finished = false;
     this.elapsed = 0;
 
-    // Durasi tiap adegan (total ~13.5 detik)
-    this.scene1End = 3.6;   // Kamera turun dari langit + angin vertikal
-    this.scene2End = 4.9;   // Letterbox sinematik muncul bertahap
-    this.scene3End = 11.4;  // Interaksi NPC + NPC lain berlari mengejar & berteriak
-    this.scene4End = 13.5;  // Letterbox menutup penuh lalu transisi ke gameplay
+    this.scene1End = 3.2;
+    this.scene2End = 4.4;
+    this.scene3End = 10.6;
+    this.scene4End = 12.4;
 
     this.cameraYOffset = -460;
-    this.letterboxProgress = 0; // 0 = terbuka, 0.65 = letterbox sinematik, 1 = penuh
+    this.prevCamX = 0;
+    this.prevCamY = 0;
+    this.cameraMoving = false;
+    this.letterboxProgress = 0;
     this.controlsRevealProgress = 0;
 
     this.windStreaks = Array.from({ length: 28 }, (_, i) => ({
@@ -2135,32 +1857,43 @@ class IntroCutscene {
       alpha: 0.16 + (i % 4) * 0.08,
     }));
 
-    this.npcs = [
-      {
-        id: 'elder',
-        x: 245,
-        y: 460,
-        facing: -1,
-        cloth: '#4d7c6f',
-        trim: '#e7b56a',
-        hair: '#3a3442',
-        talkPhase: 0,
-        label: 'Penjaga',
-      },
-      {
-        id: 'runner',
-        x: 690,
-        y: 460,
-        facing: -1,
-        cloth: '#b85d4b',
-        trim: '#fff3db',
-        hair: '#2b2433',
-        speed: 255,
-        chasing: false,
-        animTime: 0,
-        shout: 'Amoon! Tunggu! Ada bahaya!',
-      },
+    const outfits = [
+      ['#4d7c6f', '#e7b56a'], ['#b85d4b', '#fff3db'], ['#3f6b9e', '#f2d388'],
+      ['#8a5a8c', '#ffe3b3'], ['#5c8d5a', '#f7e6c4'], ['#c47d3b', '#fff0d6'],
+      ['#3b838c', '#e7b56a'], ['#9e475c', '#ffe6d6'], ['#646b9e', '#f2e8cf'],
+      ['#7a6b43', '#fff3db'],
     ];
+    const lines = [
+      'Halo Amoon! Jalan aspal ini ramai hari ini.',
+      'Hati-hati di persimpangan, tetap waspada.',
+      'Ada kabar baik dari taman anggrek.',
+      'Kita baru saja membahas rute terbaik.',
+      'Suka gaya baju baruku?',
+    ];
+
+    this.npcs = Array.from({ length: 20 }, (_, i) => {
+      const [cloth, trim] = outfits[i % outfits.length];
+      const mode = i < 4 ? 'chat' : (i % 3 === 0 ? 'walk' : 'idle');
+      const baseX = 250 + i * 270;
+      return {
+        id: i,
+        name: `Warga ${i + 1}`,
+        x: baseX,
+        minX: baseX - 140,
+        maxX: baseX + 140,
+        y: 460,
+        facing: i % 2 === 0 ? -1 : 1,
+        cloth,
+        trim,
+        hair: i % 2 === 0 ? '#2b2433' : '#4a382c',
+        mode,
+        speed: mode === 'walk' ? 75 + (i % 3) * 20 : 0,
+        animTime: i * 0.7,
+        chatPartner: mode === 'chat' ? (i % 2 === 0 ? i + 1 : i - 1) : -1,
+        line: lines[i % lines.length],
+        talkTimer: 0,
+      };
+    });
   }
 
   start(player) {
@@ -2168,33 +1901,45 @@ class IntroCutscene {
     this.finished = false;
     this.elapsed = 0;
     this.cameraYOffset = -460;
+    this.prevCamX = Math.max(0, player.x - CONFIG.viewWidth * 0.36);
+    this.prevCamY = this.cameraYOffset;
+    this.cameraMoving = false;
     this.letterboxProgress = 0;
     this.controlsRevealProgress = 0;
 
-    this.npcs[0].x = player.x + 115;
-    this.npcs[0].y = player.y;
-    this.npcs[0].facing = -1;
-
-    this.npcs[1].x = player.x + 560;
-    this.npcs[1].y = player.y;
-    this.npcs[1].facing = -1;
-    this.npcs[1].chasing = false;
-    this.npcs[1].animTime = 0;
+    this.npcs[0].x = player.x + 110;
+    this.npcs[1].x = player.x + 165;
+    this.npcs[0].mode = 'chat';
+    this.npcs[1].mode = 'chat';
+    this.npcs[2].x = player.x + 420;
+    this.npcs[2].mode = 'walk';
   }
 
   update(dt, player, groundOffsetY) {
-    if (!this.active) return { cameraX: 0, cameraY: 0, controlsUnlocked: this.finished };
+    for (const npc of this.npcs) {
+      npc.y = player.y;
+      npc.talkTimer = Math.max(0, npc.talkTimer - dt);
+      if (npc.mode === 'walk') {
+        npc.animTime += dt * 7;
+        npc.x += npc.facing * npc.speed * dt;
+        if (npc.x > npc.maxX) { npc.x = npc.maxX; npc.facing = -1; }
+        if (npc.x < npc.minX) { npc.x = npc.minX; npc.facing = 1; }
+      } else if (npc.mode === 'chat') {
+        npc.animTime += dt * 3.2;
+        const partner = this.npcs[npc.chatPartner];
+        if (partner) npc.facing = partner.x >= npc.x ? 1 : -1;
+      } else {
+        npc.animTime += dt * 2.2;
+      }
+    }
+
+    if (!this.active) {
+      this.cameraMoving = false;
+      return { cameraX: 0, cameraY: 0, controlsUnlocked: this.finished };
+    }
 
     this.elapsed += dt;
     const targetCamX = Math.max(0, player.x - CONFIG.viewWidth * 0.36);
-
-    for (const s of this.windStreaks) {
-      s.y += s.speed * dt;
-      if (s.y > CONFIG.viewHeight + s.len) {
-        s.y = -s.len;
-        s.x = (s.x + 97) % CONFIG.viewWidth;
-      }
-    }
 
     if (this.elapsed < this.scene1End) {
       const t = easeInOutCubic(clamp01(this.elapsed / this.scene1End));
@@ -2207,26 +1952,10 @@ class IntroCutscene {
     } else if (this.elapsed < this.scene3End) {
       this.cameraYOffset = 0;
       this.letterboxProgress = 0.65;
-
       const t3 = this.elapsed - this.scene2End;
-      const elder = this.npcs[0];
-      const runner = this.npcs[1];
-
-      elder.y = player.y;
-      elder.facing = player.x < elder.x ? -1 : 1;
-      elder.talkPhase += dt * 7;
-
-      runner.y = player.y;
-      if (t3 > 1.35) {
-        runner.chasing = true;
-        runner.animTime += dt * 13;
-        const chaseTargetX = player.x + 68;
-        if (runner.x > chaseTargetX) {
-          runner.x = Math.max(chaseTargetX, runner.x - runner.speed * dt);
-          runner.facing = -1;
-        } else {
-          runner.facing = player.x < runner.x ? -1 : 1;
-        }
+      if (t3 > 0.4 && t3 < 3.6) {
+        this.npcs[0].talkTimer = 0.2;
+        this.npcs[1].talkTimer = 0.2;
       }
     } else if (this.elapsed < this.scene4End) {
       this.cameraYOffset = 0;
@@ -2245,6 +1974,21 @@ class IntroCutscene {
     }
 
     const camY = Math.max(-460, Math.min(120, this.cameraYOffset));
+    const moved = Math.hypot(targetCamX - this.prevCamX, camY - this.prevCamY);
+    this.cameraMoving = moved > 0.6;
+    this.prevCamX = targetCamX;
+    this.prevCamY = camY;
+
+    if (this.cameraMoving) {
+      for (const s of this.windStreaks) {
+        s.y += s.speed * dt;
+        if (s.y > CONFIG.viewHeight + s.len) {
+          s.y = -s.len;
+          s.x = (s.x + 97) % CONFIG.viewWidth;
+        }
+      }
+    }
+
     return {
       cameraX: targetCamX,
       cameraY: camY,
@@ -2253,18 +1997,45 @@ class IntroCutscene {
     };
   }
 
+  interactNearest(player) {
+    let best = null;
+    let bestDist = 96;
+    for (const npc of this.npcs) {
+      const d = Math.abs(npc.x - player.x);
+      if (d < bestDist) {
+        bestDist = d;
+        best = npc;
+      }
+    }
+    if (best) {
+      best.talkTimer = 3.2;
+      best.facing = player.x >= best.x ? 1 : -1;
+      return best;
+    }
+    return null;
+  }
+
+  drawNpcs(ctx, groundOffsetY, cameraX = 0) {
+    for (const npc of this.npcs) {
+      if (npc.x < cameraX - 180 || npc.x > cameraX + CONFIG.viewWidth + 180) continue;
+      const bob = npc.mode === 'walk'
+        ? Math.abs(Math.sin(npc.animTime)) * 4
+        : Math.sin(npc.animTime) * 1.6;
+      this._drawNpc(ctx, npc, groundOffsetY, bob, npc.talkTimer > 0);
+      if (npc.talkTimer > 0) {
+        this._drawBubble(ctx, npc.x, npc.y + groundOffsetY - 94, `${npc.name}: "${npc.line}"`, false);
+      }
+    }
+  }
+
   drawWorldOverlay(ctx, player, groundOffsetY) {
     if (!this.active) return;
-
-    if (this.elapsed < this.scene1End + 0.45) {
-      const fade = this.elapsed < this.scene1End
-        ? 1
-        : Math.max(0, 1 - (this.elapsed - this.scene1End) / 0.45);
+    if (this.cameraMoving) {
       ctx.save();
-      ctx.strokeStyle = `rgba(245, 252, 255, ${(0.55 * fade).toFixed(3)})`;
+      ctx.strokeStyle = 'rgba(245, 252, 255, 0.55)';
       ctx.lineWidth = 2;
       for (const s of this.windStreaks) {
-        ctx.globalAlpha = s.alpha * fade;
+        ctx.globalAlpha = s.alpha;
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
         ctx.lineTo(s.x - 4, s.y + s.len);
@@ -2272,25 +2043,9 @@ class IntroCutscene {
       }
       ctx.restore();
     }
-
-    if (this.elapsed >= this.scene2End - 0.25 && this.elapsed < this.scene3End + 0.2) {
-      const t3 = this.elapsed - this.scene2End;
-      const elder = this.npcs[0];
-      const runner = this.npcs[1];
-
-      this._drawNpc(ctx, elder, groundOffsetY, Math.sin(elder.talkPhase) * 2.2, false);
-      this._drawNpc(ctx, runner, groundOffsetY, runner.chasing ? Math.abs(Math.sin(runner.animTime)) * 5 : 0, runner.chasing);
-
-      if (t3 > 0.25 && t3 < 2.2) {
-        this._drawBubble(ctx, (player.x + elder.x) * 0.5, player.y + groundOffsetY - 94, 'Warga: "Tenang Amoon, jalan orchid masih aman..."');
-      }
-      if (runner.chasing && t3 < 6.2) {
-        this._drawBubble(ctx, runner.x, runner.y + groundOffsetY - 98, runner.shout, true);
-      }
-    }
   }
 
-  _drawNpc(ctx, npc, groundOffsetY, bob, isShouting) {
+  _drawNpc(ctx, npc, groundOffsetY, bob, isTalking) {
     const p = CONFIG.palette;
     const x = Math.round(npc.x);
     const y = Math.round(npc.y + groundOffsetY);
@@ -2304,14 +2059,14 @@ class IntroCutscene {
     ctx.ellipse(0, 1, 18, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const stride = npc.chasing ? Math.sin(npc.animTime) * 10 : 0;
+    const stride = npc.mode === 'walk' ? Math.sin(npc.animTime) * 9 : 0;
     ctx.strokeStyle = p.outline;
     ctx.lineWidth = 2.5;
     ctx.fillStyle = '#d9dde3';
-    ctx.fillRect(-10, -28 + stride * 0.4, 8, 28 - stride * 0.4);
-    ctx.strokeRect(-10, -28 + stride * 0.4, 8, 28 - stride * 0.4);
-    ctx.fillRect(2, -28 - stride * 0.4, 8, 28 + stride * 0.4);
-    ctx.strokeRect(2, -28 - stride * 0.4, 8, 28 + stride * 0.4);
+    ctx.fillRect(-10, -28 + stride * 0.35, 8, 28 - stride * 0.35);
+    ctx.strokeRect(-10, -28 + stride * 0.35, 8, 28 - stride * 0.35);
+    ctx.fillRect(2, -28 - stride * 0.35, 8, 28 + stride * 0.35);
+    ctx.strokeRect(2, -28 - stride * 0.35, 8, 28 + stride * 0.35);
 
     ctx.fillStyle = npc.cloth;
     ctx.fillRect(-14, -55 - bob * 0.35, 28, 28);
@@ -2329,8 +2084,8 @@ class IntroCutscene {
 
     ctx.fillStyle = p.outline;
     ctx.fillRect(4, -69 - bob * 0.5, 4, 4);
-    if (isShouting) {
-      ctx.fillStyle = '#ff6b57';
+    if (isTalking) {
+      ctx.fillStyle = '#ffd07b';
       ctx.fillRect(4, -61 - bob * 0.5, 5, 5);
     }
 
@@ -2696,6 +2451,7 @@ function update(dt) {
   updateDepthScale(dt);
   const playerOnWoodForFx = player.grounded && player.groundedPlatform?.kind === 'wood';
   const visualOffsetY = playerOnWoodForFx ? 0 : getDepthOffsetY(depthZ);
+  introCutscene.update(dt, player, FIXED_GROUND_OFFSET_Y);
   player.update(dt, input, level, sound, particles, aim, depthZ, visualOffsetY);
 
   if (player.slamImpact) {
@@ -2883,7 +2639,7 @@ function render() {
   // 4. Bayangan & Player: selalu gunakan depthOffsetY saat berpijak di tanah maupun saat melompat dari tanah
   //    agar lompatan dimulai tepat di posisi pijak (tidak melompat dari arrowDown)
   const playerOnWood = player.grounded && player.groundedPlatform?.kind === 'wood';
-  const playerGroundLift = playerOnWood ? 0 : depthOffsetY;
+  const playerGroundLift = state === 'cutscene' ? groundOffsetY : (playerOnWood ? 0 : depthOffsetY);
   const surfaceY = playerOnWood ? player.groundedPlatform.y : (460 + depthOffsetY);
   const heightGap = Math.max(0, surfaceY - (player.y + playerGroundLift));
   const gapRatio = 1 - heightGap / 260;
@@ -2915,6 +2671,7 @@ function render() {
     renderer.drawWorld(level, 0, time, groundOffsetY, depthZ, 'wood_only');
   }
 
+  introCutscene.drawNpcs(ctx, groundOffsetY, cameraX);
   if (state === 'cutscene') {
     introCutscene.drawWorldOverlay(ctx, player, groundOffsetY);
   }
@@ -2960,6 +2717,7 @@ btnAudio.onclick = () => {
 };
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') placeBlock();
+  if (e.code === 'KeyE' && state === 'playing') introCutscene.interactNearest(player);
 });
 canvas.addEventListener('pointerdown', (e) => {
   if (e.target !== canvas || aim.active) return;
