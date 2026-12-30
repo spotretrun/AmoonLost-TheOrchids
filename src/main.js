@@ -215,12 +215,12 @@ function setupAim() {
   });
 }
 
-function getDepthOffsetY() {
-  const d = CONFIG.depth;
-  // Saat depthZ = 0 (arrowUp mentok), tanah naik -112px; saat depthZ = 1 (arrowDown mentok), tanah turun +26px
-  const topLift = -112;
+const FIXED_GROUND_OFFSET_Y = -112;
+
+function getDepthOffsetY(z = depthZ) {
+  const topLift = FIXED_GROUND_OFFSET_Y;
   const bottomDrop = 26;
-  return topLift + (bottomDrop - topLift) * depthZ;
+  return topLift + (bottomDrop - topLift) * z;
 }
 
 function getSupportSurfaceY() {
@@ -346,15 +346,16 @@ function update(dt) {
   }
 
   for (const e of enemies) {
-    e.update(dt, blocks, player);
+    e.update(dt, blocks, player, depthZ);
     if (!e.alive) continue;
-    if (punch && overlaps(punch, e.bounds) && !player.punchHitIds.has(e.id)) {
+    const sameDepth = Math.abs(e.depthZ - depthZ) < 0.28;
+    if (punch && sameDepth && overlaps(punch, e.bounds) && !player.punchHitIds.has(e.id)) {
       player.punchHitIds.add(e.id);
       e.damage(1, player.facing, particles);
       score += e.alive ? 25 : 150;
       sound.hitEnemy();
     }
-    if (overlaps(pb, e.bounds)) player.takeDamage(1, e.x, sound);
+    if (sameDepth && overlaps(pb, e.bounds)) player.takeDamage(1, e.x, sound);
   }
 
   fireClock -= dt;
@@ -440,15 +441,28 @@ function render() {
   ctx.translate(-w / 2, -h / 2);
   ctx.translate(-cameraX, -cameraY);
 
-  const depthOffsetY = getDepthOffsetY();
-  const groundOffsetY = depthOffsetY;
+  const depthOffsetY = getDepthOffsetY(depthZ);
+  // Tanah menetap di ujung ArrowUp (-112px), tidak mengikuti analog player
+  const groundOffsetY = FIXED_GROUND_OFFSET_Y;
 
-  // Lapisan pengaman sudut bawah tanah agar tidak ada celah saat kamera/zoom bergeser
+  // Lapisan pengaman sudut bawah tanah agar tidak ada celah
   ctx.fillStyle = '#9a6549';
   ctx.fillRect(cameraX - 400, 460 + groundOffsetY, level.width + 800, 3200);
 
   renderer.drawWorld(level, 0, time, groundOffsetY, depthZ);
-  for (const e of enemies) e.draw(ctx, 0);
+
+  // Gambar musuh dengan depth scaling dan bayangan masing-masing
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    const eOffsetY = getDepthOffsetY(e.depthZ);
+    renderer.drawShadow(e.x, e.y + eOffsetY, e.depthScale, 1, CONFIG.depth);
+    ctx.save();
+    ctx.translate(e.x, e.y + eOffsetY);
+    ctx.scale(e.depthScale, e.depthScale);
+    ctx.translate(-e.x, -e.y);
+    e.draw(ctx, 0);
+    ctx.restore();
+  }
 
   const surfaceY = getSupportSurfaceY();
   const heightGap = Math.max(0, surfaceY - player.y);
@@ -456,7 +470,7 @@ function render() {
   renderer.drawShadow(player.x, surfaceY, depthScale, gapRatio, CONFIG.depth);
 
   ctx.save();
-  const playerGroundLift = (player.grounded && player.groundedPlatform?.kind === 'ground') ? groundOffsetY : 0;
+  const playerGroundLift = (player.grounded && player.groundedPlatform?.kind === 'ground') ? depthOffsetY : 0;
   ctx.translate(player.x, player.y + playerGroundLift);
   ctx.scale(depthScale, depthScale);
   ctx.translate(-player.x, -player.y);
