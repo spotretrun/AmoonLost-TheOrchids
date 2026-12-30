@@ -13,7 +13,7 @@
   user-select: none;
 }
 
-html, body {
+html, body {\n  touch-action: none;\n  overscroll-behavior: none;
   width: 100%;
   height: 100%;
   height: 100dvh;
@@ -1922,26 +1922,10 @@ class IntroCutscene {
   }
 
   notifyPlayerJump(player) {
-    for (const npc of this.npcs) {
-      const dist = Math.hypot(npc.x - player.x, npc.y - player.y);
-      if (dist <= 440) {
-        npc.pendingJump = true;
-        npc.jumpDelayTimer = 0.08 + (npc.id % 4) * 0.045;
-      }
-    }
+    // NPC tidak meniru input atau lompatan pemain.
   }
 
   update(dt, player, groundOffsetY) {
-    // Deteksi loncat player agar NPC mengikuti loncat
-    const jumpedNow =
-      (this._prevPlayerGrounded && !player.grounded && player.vy < -180) ||
-      (player.vy < -320 && this._prevPlayerVy >= -320);
-    if (jumpedNow) {
-      this.notifyPlayerJump(player);
-    }
-    this._prevPlayerGrounded = player.grounded;
-    this._prevPlayerVy = player.vy;
-
     // Transisi melayang -> jatuh setelah cutscene selesai
     if (!this.active && this.postCutsceneDropActive) {
       this.dropVel = Math.min(CONFIG.maxFallSpeed, this.dropVel + CONFIG.gravity * dt);
@@ -1959,22 +1943,11 @@ class IntroCutscene {
       npc.y = player.y;
       npc.talkTimer = Math.max(0, npc.talkTimer - dt);
 
-      if (npc.pendingJump) {
-        npc.jumpDelayTimer -= dt;
-        if (npc.jumpDelayTimer <= 0 && npc.jumpOffsetY >= -1) {
-          npc.pendingJump = false;
-          npc.vy = CONFIG.player.jumpVelocity * 0.92;
-        }
-      }
-
-      if (npc.jumpOffsetY < 0 || npc.vy < 0) {
-        npc.vy += CONFIG.gravity * dt;
-        npc.jumpOffsetY += npc.vy * dt;
-        if (npc.jumpOffsetY >= 0) {
-          npc.jumpOffsetY = 0;
-          npc.vy = 0;
-        }
-      }
+      // NPC tetap berpijak dan tidak meniru lompatan pemain.
+      npc.pendingJump = false;
+      npc.jumpDelayTimer = 0;
+      npc.jumpOffsetY = 0;
+      npc.vy = 0;
 
       if (npc.mode === 'walk') {
         npc.animTime += dt * 7;
@@ -2342,6 +2315,7 @@ let pinchZoom = 1;
 const gameWrap = $('game-wrap');
 gameWrap.addEventListener('touchstart', (e) => {
   if (e.touches.length === 2) {
+    if (introCutscene.active) { e.preventDefault(); pinchDistance = 0; return; }
     pinchDistance = Math.hypot(
       e.touches[0].clientX - e.touches[1].clientX,
       e.touches[0].clientY - e.touches[1].clientY
@@ -2353,6 +2327,7 @@ gameWrap.addEventListener('touchstart', (e) => {
 gameWrap.addEventListener('touchmove', (e) => {
   if (e.touches.length === 2) {
     e.preventDefault();
+    if (introCutscene.active) { pinchDistance = 0; return; }
     const d = Math.hypot(
       e.touches[0].clientX - e.touches[1].clientX,
       e.touches[0].clientY - e.touches[1].clientY
@@ -2367,6 +2342,12 @@ gameWrap.addEventListener('touchend', (e) => {
 gameWrap.addEventListener('touchcancel', () => {
   pinchDistance = 0;
 }, { passive: true });
+
+gameWrap.addEventListener('wheel', (e) => {
+  if (e.ctrlKey || introCutscene.active) e.preventDefault();
+}, { passive: false });
+gameWrap.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+gameWrap.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
 
 function setupAim() {
   const zone = $('aim-zone');
