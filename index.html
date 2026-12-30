@@ -1887,6 +1887,7 @@ class IntroCutscene {
 
     this._prevPlayerGrounded = true;
     this._prevPlayerVy = 0;
+    this.groundAnchorY = 460;
   }
 
   start(player) {
@@ -1917,6 +1918,10 @@ class IntroCutscene {
       npc.pendingJump = false;
       npc.jumpDelayTimer = 0;
     }
+    // Simpan garis pijakan NPC secara independen dari posisi vertikal pemain.
+    // Dengan demikian, lompatan pemain tidak pernah mengubah ketinggian NPC.
+    this.groundAnchorY = player.groundedPlatform ? player.groundedPlatform.y : (player.grounded ? player.y : 460);
+    for (const npc of this.npcs) npc.y = this.groundAnchorY;
     this._prevPlayerGrounded = player.grounded;
     this._prevPlayerVy = player.vy;
   }
@@ -1940,7 +1945,8 @@ class IntroCutscene {
     const sharedHover = this.active ? this.hoverOffsetY : (this.postCutsceneDropActive ? this.hoverOffsetY : 0);
 
     for (const npc of this.npcs) {
-      npc.y = player.y;
+      // NPC memakai anchor pijakan tetap, bukan player.y yang berubah saat melompat.
+      npc.y = this.groundAnchorY;
       npc.talkTimer = Math.max(0, npc.talkTimer - dt);
 
       // NPC tetap berpijak dan tidak meniru lompatan pemain.
@@ -2066,9 +2072,8 @@ class IntroCutscene {
 
     for (const npc of this.npcs) {
       if (npc.x < cameraX - 180 || npc.x > cameraX + CONFIG.viewWidth + 180) continue;
-      const bob = npc.mode === 'walk'
-        ? Math.abs(Math.sin(npc.animTime)) * 4
-        : Math.sin(npc.animTime) * 1.6;
+      // Tidak ada gerakan vertikal/bob: NPC tetap menapak saat pemain melompat.
+      const bob = 0;
       const npcY = npc.y + groundOffsetY + hoverY + npc.jumpOffsetY;
       this._drawNpc(ctx, npc, npcY, bob, npc.talkTimer > 0);
       if (nearest && nearest.id === npc.id && npc.talkTimer <= 0) {
