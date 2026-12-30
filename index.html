@@ -451,6 +451,7 @@ canvas {
         <div class="badge" id="score-badge">SKOR: <span id="score-val">0</span></div>
       </div>
       <div class="hud-right">
+        <button class="hud-btn" id="btn-interact" title="Interaksi NPC (E)">BICARA [E]</button>
         <button class="hud-btn" id="btn-audio" title="Toggle Audio">SFX: ON</button>
         <button class="hud-btn" id="btn-restart" title="Restart Level">RESTART</button>
       </div>
@@ -578,20 +579,9 @@ const LEVEL_DATA = {
     // Wood platforms dihapus untuk fase kota, sistem wood tetap dipertahankan
   ],
 
-  coins: [
-    { x: 440, y: 305 }, { x: 725, y: 225 }, { x: 880, y: 415 },
-    { x: 1350, y: 300 }, { x: 1670, y: 220 }, { x: 1840, y: 415 },
-    { x: 2415, y: 295 }, { x: 2640, y: 415 }, { x: 2760, y: 415 },
-    { x: 3200, y: 315 }, { x: 3950, y: 240 }, { x: 4750, y: 310 },
-    { x: 5550, y: 230 }, { x: 6350, y: 300 }, { x: 7300, y: 240 }, { x: 8250, y: 415 },
-  ],
+  coins: [],
 
-  checkpoints: [
-    { x: 1180, y: 460, activated: false },
-    { x: 2190, y: 460, activated: false },
-    { x: 4100, y: 460, activated: false },
-    { x: 6100, y: 460, activated: false },
-  ],
+  checkpoints: [],
 
   enemies: [],
 };
@@ -1119,34 +1109,6 @@ class Renderer {
     }
 
     if (layerFilter === 'wood_only') return;
-
-    for (const cp of level.checkpoints) {
-      const x = Math.round(cp.x - cameraX);
-      const y = Math.round(cp.y + groundOffsetY);
-      ctx.fillStyle = '#7c5338';
-      ctx.fillRect(x - 4, y - 64, 8, 64);
-      ctx.fillStyle = cp.activated ? '#57b884' : '#e06d53';
-      ctx.beginPath();
-      ctx.moveTo(x + 4, y - 60);
-      ctx.lineTo(x + 36, y - 48);
-      ctx.lineTo(x + 4, y - 36);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    for (const coin of level.coins) {
-      if (coin.collected) continue;
-      const bob = Math.sin(time * 5 + coin.x * 0.02) * 5;
-      const x = Math.round(coin.x - cameraX);
-      const y = Math.round(coin.y + bob);
-      ctx.fillStyle = p.batikGold;
-      ctx.strokeStyle = p.outline;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(x, y, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
 
     const g = level.goal;
     const gx = Math.round(g.x - cameraX);
@@ -1849,6 +1811,10 @@ class IntroCutscene {
     this.letterboxProgress = 0;
     this.controlsRevealProgress = 0;
 
+    this.hoverOffsetY = -145;
+    this.dropVel = 0;
+    this.postCutsceneDropActive = false;
+
     this.windStreaks = Array.from({ length: 28 }, (_, i) => ({
       x: (i * 47) % CONFIG.viewWidth,
       y: (i * 73) % CONFIG.viewHeight,
@@ -1863,18 +1829,35 @@ class IntroCutscene {
       ['#3b838c', '#e7b56a'], ['#9e475c', '#ffe6d6'], ['#646b9e', '#f2e8cf'],
       ['#7a6b43', '#fff3db'],
     ];
-    const lines = [
-      'Halo Amoon! Jalan aspal ini ramai hari ini.',
-      'Hati-hati di persimpangan, tetap waspada.',
-      'Ada kabar baik dari taman anggrek.',
-      'Kita baru saja membahas rute terbaik.',
-      'Suka gaya baju baruku?',
+    const dialogSets = [
+      [
+        'Halo Amoon! Jalan aspal ini ramai hari ini.',
+        'Kalau kamu loncat, kami ikut melompat juga.',
+        'Tekan E atau tombol BICARA untuk ngobrol lagi.',
+      ],
+      [
+        'Hati-hati di persimpangan, tetap waspada.',
+        'Koin dan checkpoint sudah tidak ada di rute ini.',
+      ],
+      [
+        'Ada kabar baik dari taman anggrek.',
+        'Angin sore di kota ini terasa segar.',
+      ],
+      [
+        'Kita baru saja membahas rute terbaik.',
+        'Lanjutkan jalan ke gerbang di ujung kota.',
+      ],
+      [
+        'Suka gaya baju baruku?',
+        'Jangan lupa cek warga lain di sepanjang jalan.',
+      ],
     ];
 
     this.npcs = Array.from({ length: 20 }, (_, i) => {
       const [cloth, trim] = outfits[i % outfits.length];
       const mode = i < 4 ? 'chat' : (i % 3 === 0 ? 'walk' : 'idle');
       const baseX = 250 + i * 270;
+      const dialogs = dialogSets[i % dialogSets.length];
       return {
         id: i,
         name: `Warga ${i + 1}`,
@@ -1882,6 +1865,10 @@ class IntroCutscene {
         minX: baseX - 140,
         maxX: baseX + 140,
         y: 460,
+        vy: 0,
+        jumpOffsetY: 0,
+        jumpDelayTimer: 0,
+        pendingJump: false,
         facing: i % 2 === 0 ? -1 : 1,
         cloth,
         trim,
@@ -1890,10 +1877,16 @@ class IntroCutscene {
         speed: mode === 'walk' ? 75 + (i % 3) * 20 : 0,
         animTime: i * 0.7,
         chatPartner: mode === 'chat' ? (i % 2 === 0 ? i + 1 : i - 1) : -1,
-        line: lines[i % lines.length],
+        dialogs,
+        dialogIdx: 0,
+        line: dialogs[0],
         talkTimer: 0,
+        followJump: true,
       };
     });
+
+    this._prevPlayerGrounded = true;
+    this._prevPlayerVy = 0;
   }
 
   start(player) {
@@ -1907,18 +1900,82 @@ class IntroCutscene {
     this.letterboxProgress = 0;
     this.controlsRevealProgress = 0;
 
+    this.hoverOffsetY = -145;
+    this.dropVel = 0;
+    this.postCutsceneDropActive = false;
+
     this.npcs[0].x = player.x + 110;
     this.npcs[1].x = player.x + 165;
     this.npcs[0].mode = 'chat';
     this.npcs[1].mode = 'chat';
     this.npcs[2].x = player.x + 420;
     this.npcs[2].mode = 'walk';
+
+    for (const npc of this.npcs) {
+      npc.jumpOffsetY = 0;
+      npc.vy = 0;
+      npc.pendingJump = false;
+      npc.jumpDelayTimer = 0;
+    }
+    this._prevPlayerGrounded = player.grounded;
+    this._prevPlayerVy = player.vy;
+  }
+
+  notifyPlayerJump(player) {
+    for (const npc of this.npcs) {
+      const dist = Math.hypot(npc.x - player.x, npc.y - player.y);
+      if (dist <= 440) {
+        npc.pendingJump = true;
+        npc.jumpDelayTimer = 0.08 + (npc.id % 4) * 0.045;
+      }
+    }
   }
 
   update(dt, player, groundOffsetY) {
+    // Deteksi loncat player agar NPC mengikuti loncat
+    const jumpedNow =
+      (this._prevPlayerGrounded && !player.grounded && player.vy < -180) ||
+      (player.vy < -320 && this._prevPlayerVy >= -320);
+    if (jumpedNow) {
+      this.notifyPlayerJump(player);
+    }
+    this._prevPlayerGrounded = player.grounded;
+    this._prevPlayerVy = player.vy;
+
+    // Transisi melayang -> jatuh setelah cutscene selesai
+    if (!this.active && this.postCutsceneDropActive) {
+      this.dropVel = Math.min(CONFIG.maxFallSpeed, this.dropVel + CONFIG.gravity * dt);
+      this.hoverOffsetY += this.dropVel * dt;
+      if (this.hoverOffsetY >= 0) {
+        this.hoverOffsetY = 0;
+        this.dropVel = 0;
+        this.postCutsceneDropActive = false;
+      }
+    }
+
+    const sharedHover = this.active ? this.hoverOffsetY : (this.postCutsceneDropActive ? this.hoverOffsetY : 0);
+
     for (const npc of this.npcs) {
       npc.y = player.y;
       npc.talkTimer = Math.max(0, npc.talkTimer - dt);
+
+      if (npc.pendingJump) {
+        npc.jumpDelayTimer -= dt;
+        if (npc.jumpDelayTimer <= 0 && npc.jumpOffsetY >= -1) {
+          npc.pendingJump = false;
+          npc.vy = CONFIG.player.jumpVelocity * 0.92;
+        }
+      }
+
+      if (npc.jumpOffsetY < 0 || npc.vy < 0) {
+        npc.vy += CONFIG.gravity * dt;
+        npc.jumpOffsetY += npc.vy * dt;
+        if (npc.jumpOffsetY >= 0) {
+          npc.jumpOffsetY = 0;
+          npc.vy = 0;
+        }
+      }
+
       if (npc.mode === 'walk') {
         npc.animTime += dt * 7;
         npc.x += npc.facing * npc.speed * dt;
@@ -1935,7 +1992,12 @@ class IntroCutscene {
 
     if (!this.active) {
       this.cameraMoving = false;
-      return { cameraX: 0, cameraY: 0, controlsUnlocked: this.finished };
+      return {
+        cameraX: 0,
+        cameraY: 0,
+        controlsUnlocked: this.finished,
+        playerHoverOffsetY: sharedHover,
+      };
     }
 
     this.elapsed += dt;
@@ -1971,6 +2033,8 @@ class IntroCutscene {
       this.finished = true;
       this.letterboxProgress = 0;
       this.controlsRevealProgress = 1;
+      this.postCutsceneDropActive = true;
+      this.dropVel = 40;
     }
 
     const camY = Math.max(-460, Math.min(120, this.cameraYOffset));
@@ -1994,12 +2058,13 @@ class IntroCutscene {
       cameraY: camY,
       controlsUnlocked: !this.active && this.finished,
       groundOffsetY,
+      playerHoverOffsetY: this.hoverOffsetY,
     };
   }
 
-  interactNearest(player) {
+  getNearestNpc(player, maxDist = 135) {
     let best = null;
-    let bestDist = 96;
+    let bestDist = maxDist;
     for (const npc of this.npcs) {
       const d = Math.abs(npc.x - player.x);
       if (d < bestDist) {
@@ -2007,23 +2072,36 @@ class IntroCutscene {
         best = npc;
       }
     }
+    return best;
+  }
+
+  interactNearest(player) {
+    const best = this.getNearestNpc(player, 135);
     if (best) {
-      best.talkTimer = 3.2;
+      best.dialogIdx = (best.dialogIdx + 1) % best.dialogs.length;
+      best.line = best.dialogs[best.dialogIdx];
+      best.talkTimer = 4.2;
       best.facing = player.x >= best.x ? 1 : -1;
       return best;
     }
     return null;
   }
 
-  drawNpcs(ctx, groundOffsetY, cameraX = 0) {
+  drawNpcs(ctx, groundOffsetY, cameraX = 0, player = null) {
+    const hoverY = this.active ? this.hoverOffsetY : (this.postCutsceneDropActive ? this.hoverOffsetY : 0);
+    const nearest = player ? this.getNearestNpc(player, 135) : null;
+
     for (const npc of this.npcs) {
       if (npc.x < cameraX - 180 || npc.x > cameraX + CONFIG.viewWidth + 180) continue;
       const bob = npc.mode === 'walk'
         ? Math.abs(Math.sin(npc.animTime)) * 4
         : Math.sin(npc.animTime) * 1.6;
-      this._drawNpc(ctx, npc, groundOffsetY, bob, npc.talkTimer > 0);
-      if (npc.talkTimer > 0) {
-        this._drawBubble(ctx, npc.x, npc.y + groundOffsetY - 94, `${npc.name}: "${npc.line}"`, false);
+      const npcY = npc.y + groundOffsetY + hoverY + npc.jumpOffsetY;
+      this._drawNpc(ctx, npc, npcY, bob, npc.talkTimer > 0);
+      if (nearest && nearest.id === npc.id && npc.talkTimer <= 0) {
+        this._drawBubble(ctx, npc.x, npcY - 94, '[E] Bicara', true);
+      } else if (npc.talkTimer > 0) {
+        this._drawBubble(ctx, npc.x, npcY - 94, `${npc.name}: "${npc.line}"`, false);
       }
     }
   }
@@ -2045,10 +2123,10 @@ class IntroCutscene {
     }
   }
 
-  _drawNpc(ctx, npc, groundOffsetY, bob, isTalking) {
+  _drawNpc(ctx, npc, drawY, bob, isTalking) {
     const p = CONFIG.palette;
     const x = Math.round(npc.x);
-    const y = Math.round(npc.y + groundOffsetY);
+    const y = Math.round(drawY);
 
     ctx.save();
     ctx.translate(x, y);
@@ -2478,25 +2556,6 @@ function update(dt) {
     }
   }
 
-  for (const cp of level.checkpoints) {
-    if (!cp.activated && Math.abs(player.x - cp.x) < 42 && Math.abs(player.y - cp.y) < 80) {
-      cp.activated = true;
-      level.spawn = { x: cp.x, y: cp.y - 4 };
-      score += 100;
-      particles.burst(cp.x, cp.y - 50, '#57b884', 12);
-    }
-  }
-
-  for (const c of level.coins) {
-    if (!c.collected && Math.hypot(player.x - c.x, player.y - player.height * 0.5 - c.y) < 34) {
-      c.collected = true;
-      coins++;
-      score += 50;
-      sound.coin();
-      particles.burst(c.x, c.y, '#e7b56a', 8);
-    }
-  }
-
   const pb = player.bounds;
   const punch = player.getPunchHitbox();
   if (punch) {
@@ -2639,7 +2698,8 @@ function render() {
   // 4. Bayangan & Player: selalu gunakan depthOffsetY saat berpijak di tanah maupun saat melompat dari tanah
   //    agar lompatan dimulai tepat di posisi pijak (tidak melompat dari arrowDown)
   const playerOnWood = player.grounded && player.groundedPlatform?.kind === 'wood';
-  const playerGroundLift = state === 'cutscene' ? groundOffsetY : (playerOnWood ? 0 : depthOffsetY);
+  const cutsceneHover = state === 'cutscene' ? introCutscene.hoverOffsetY : (introCutscene.postCutsceneDropActive ? introCutscene.hoverOffsetY : 0);
+  const playerGroundLift = (state === 'cutscene' ? groundOffsetY : (playerOnWood ? 0 : depthOffsetY)) + cutsceneHover;
   const surfaceY = playerOnWood ? player.groundedPlatform.y : (460 + depthOffsetY);
   const heightGap = Math.max(0, surfaceY - (player.y + playerGroundLift));
   const gapRatio = 1 - heightGap / 260;
@@ -2671,7 +2731,7 @@ function render() {
     renderer.drawWorld(level, 0, time, groundOffsetY, depthZ, 'wood_only');
   }
 
-  introCutscene.drawNpcs(ctx, groundOffsetY, cameraX);
+  introCutscene.drawNpcs(ctx, groundOffsetY, cameraX, player);
   if (state === 'cutscene') {
     introCutscene.drawWorldOverlay(ctx, player, groundOffsetY);
   }
@@ -2711,6 +2771,12 @@ btnRestart.onclick = () => {
   state = 'playing';
   overlay.classList.remove('visible');
 };
+const btnInteract = $('btn-interact');
+if (btnInteract) {
+  btnInteract.onclick = () => {
+    if (state === 'playing') introCutscene.interactNearest(player);
+  };
+}
 btnAudio.onclick = () => {
   const on = sound.toggle();
   btnAudio.textContent = `SFX: ${on ? 'ON' : 'OFF'}`;
