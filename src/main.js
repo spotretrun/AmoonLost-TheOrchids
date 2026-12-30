@@ -28,10 +28,8 @@ const invGrid = $('inventory-grid');
 const hotbar = $('hotbar-slots');
 
 const items = [
-  { id: 'gun', icon: '🔫', name: 'Blaster' },
-  { id: 'block', icon: '🧱', name: 'Balok ∞' },
   { id: 'hand', icon: '✊', name: 'Tangan kosong' },
-  ...Array.from({ length: 37 }, () => ({ id: 'empty', icon: '', name: 'Kosong' })),
+  ...Array.from({ length: 39 }, () => ({ id: 'empty', icon: '', name: 'Kosong' })),
 ];
 
 let selected = 0;
@@ -288,7 +286,9 @@ function update(dt) {
   time += dt;
   screenShake = Math.max(0, screenShake - dt);
   updateDepthScale(dt);
-  player.update(dt, input, level, sound, particles, aim, depthZ);
+  const playerOnWoodForFx = player.grounded && player.groundedPlatform?.kind === 'wood';
+  const visualOffsetY = playerOnWoodForFx ? 0 : getDepthOffsetY(depthZ);
+  player.update(dt, input, level, sound, particles, aim, depthZ, visualOffsetY);
 
   if (player.slamImpact) {
     player.slamImpact = false;
@@ -488,15 +488,18 @@ function render() {
   player.weaponVisible = items[selected].id === 'gun';
   player.draw(ctx, 0);
 
-  ctx.font = 'bold 15px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = 'rgba(36, 25, 43, 0.9)';
-  ctx.fillStyle = '#fff3db';
-  const nameY = player.y - player.height - 23;
-  ctx.strokeText('amoon', player.x, nameY);
-  ctx.fillText('amoon', player.x, nameY);
+  // Indikator charge saat menahan tombol Dash
+  if (player.dashCharging && player.dashChargeTime > 0.05) {
+    const pct = Math.min(1, player.dashChargeTime / player.dashMaxCharge);
+    const barW = 40;
+    const barH = 6;
+    const bx = player.x - barW / 2;
+    const by = player.y - player.height - 18;
+    ctx.fillStyle = 'rgba(20, 14, 28, 0.78)';
+    ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+    ctx.fillStyle = pct >= 0.85 ? '#ffdf6b' : '#7ae7ff';
+    ctx.fillRect(bx, by, barW * pct, barH);
+  }
   ctx.restore();
 
   // 5. Jika player berada di arrowUp (depthZ < 0.5), wood digambar di depan (menutupi) player
