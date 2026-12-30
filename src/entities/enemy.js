@@ -19,6 +19,10 @@ export class Enemy {
     this.attackTimer = 0;
     this.attackCooldown = 0;
     this.isAttacking = false;
+    this.depthZ = data.depthZ ?? 0.65;
+    this.depthScale = 1;
+    this.chaseRange = data.chaseRange ?? 280;
+    this.depthSpeed = 0.72;
   }
 
   get bounds() {
@@ -36,34 +40,66 @@ export class Enemy {
     }
   }
 
-  update(dt, blocks = [], player = null) {
+  update(dt, blocks = [], player = null, playerDepthZ = 0.65) {
     if (!this.alive) return;
     this.animTime += dt * 8;
     this.hitFlash = Math.max(0, this.hitFlash - dt);
     this.attackCooldown = Math.max(0, this.attackCooldown - dt);
     this.attackTimer = Math.max(0, this.attackTimer - dt);
     this.isAttacking = this.attackTimer > 0;
-    if (player && Math.abs(player.x - this.x) < 82 && Math.abs(player.y - this.y) < 70 && this.attackCooldown <= 0) {
+
+    const dx = player ? player.x - this.x : 9999;
+    const dy = player ? player.y - this.y : 9999;
+    const dz = playerDepthZ - this.depthZ;
+    const dist = Math.hypot(dx, dy);
+    const isChasing = player && dist < this.chaseRange;
+
+    if (player && Math.abs(dx) < 82 && Math.abs(dy) < 70 && Math.abs(dz) < 0.22 && this.attackCooldown <= 0) {
       this.isAttacking = true;
       this.attackTimer = 0.38;
       this.attackCooldown = 1.15;
     }
+
     const half = this.width / 2;
-    let next = this.x + this.dir * this.speed * dt;
-    if (next <= this.minX) {
-      next = this.minX;
-      this.dir = 1;
-    } else if (next >= this.maxX) {
-      next = this.maxX;
-      this.dir = -1;
+    let next = this.x;
+
+    if (isChasing) {
+      // Mengikuti player secara horizontal dan depthZ saat jaraknya dekat
+      if (Math.abs(dx) > 10) {
+        this.dir = dx >= 0 ? 1 : -1;
+        next = this.x + this.dir * (this.speed * 1.18) * dt;
+      }
+      const depthStep = this.depthSpeed * dt;
+      if (Math.abs(dz) > 0.02) {
+        this.depthZ = Math.max(0, Math.min(1, this.depthZ + Math.sign(dz) * Math.min(Math.abs(dz), depthStep)));
+      }
+    } else {
+      next = this.x + this.dir * this.speed * dt;
+      if (next <= this.minX) {
+        next = this.minX;
+        this.dir = 1;
+      } else if (next >= this.maxX) {
+        next = this.maxX;
+        this.dir = -1;
+      }
     }
+
     const box = { x: next - half, y: this.y - this.height, w: this.width, h: this.height };
     const wall = blocks.find(b => box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y);
     if (wall) {
       next = this.dir > 0 ? wall.x - half - 0.5 : wall.x + wall.w + half + 0.5;
-      this.dir *= -1;
+      if (!isChasing) this.dir *= -1;
     }
-    this.x = Math.max(this.minX, Math.min(this.maxX, next));
+
+    if (isChasing) {
+      this.x = Math.max(24, next);
+    } else {
+      this.x = Math.max(this.minX, Math.min(this.maxX, next));
+    }
+
+    const d = CONFIG.depth;
+    const targetScale = d.minScale + (d.maxScale - d.minScale) * this.depthZ;
+    this.depthScale += (targetScale - this.depthScale) * Math.min(1, 10 * dt);
   }
 
   draw(ctx, cameraX) {
