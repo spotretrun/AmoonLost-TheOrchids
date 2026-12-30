@@ -2320,9 +2320,9 @@ class TrafficSystem {
     this.vehicles = Array.from({ length: 10 }, (_, i) => {
       const isCar = i < 5;
       const dir = i % 2 === 0 ? 1 : -1;
-      const depthZ = isCar ? (0.35 + (i % 3) * 0.14) : (0.28 + (i % 5) * 0.15);
-      const speed = (isCar ? 155 : 195) + (i % 3) * 28;
-      const startX = 280 + i * 760;
+      const depthZ = isCar ? (0.42 + (i % 3) * 0.14) : (0.38 + (i % 5) * 0.13);
+      const speed = (isCar ? 175 : 215) + (i % 3) * 28;
+      const startX = 240 + i * 740;
       return {
         id: i,
         kind: isCar ? 'car' : 'bike',
@@ -2330,10 +2330,10 @@ class TrafficSystem {
         speed,
         x: startX,
         y: 460,
-        width: isCar ? 112 : 66,
-        height: isCar ? 48 : 42,
+        width: isCar ? 148 : 96,
+        height: isCar ? 64 : 68,
         depthZ,
-        depthScale: CONFIG.depth.minScale + (CONFIG.depth.maxScale - CONFIG.depth.minScale) * depthZ,
+        depthScale: 1.05 + depthZ * 0.28,
         bodyColor: isCar ? carColors[i % carColors.length] : bikeColors[i % bikeColors.length],
         riderShirt: shirtColors[i % shirtColors.length],
         riderHair: i % 2 === 0 ? '#1e2029' : '#3d2c24',
@@ -2343,31 +2343,31 @@ class TrafficSystem {
   }
 
   update(dt, player, playerDepthZ, groundOffsetY) {
-    const d = CONFIG.depth;
+    const safeDt = Math.max(0.001, Math.min(0.05, dt));
     for (const v of this.vehicles) {
-      v.x += v.dir * v.speed * dt;
-      v.wheelPhase += dt * (v.speed * 0.08);
-      if (v.dir > 0 && v.x > this.worldWidth + 160) {
-        v.x = -160;
-      } else if (v.dir < 0 && v.x < -160) {
-        v.x = this.worldWidth + 160;
+      v.x += v.dir * v.speed * safeDt;
+      v.wheelPhase += safeDt * (v.speed * 0.08);
+      if (v.dir > 0 && v.x > this.worldWidth + 220) {
+        v.x = -220;
+      } else if (v.dir < 0 && v.x < -220) {
+        v.x = this.worldWidth + 220;
       }
 
-      const targetScale = d.minScale + (d.maxScale - d.minScale) * v.depthZ;
-      v.depthScale += (targetScale - v.depthScale) * Math.min(1, 10 * dt);
+      const targetScale = 1.05 + v.depthZ * 0.28;
+      v.depthScale += (targetScale - v.depthScale) * Math.min(1, 10 * safeDt);
 
       // Collision: dorong player bila bersinggungan & kedalaman berdekatan
       if (player) {
-        const sameDepth = Math.abs(v.depthZ - playerDepthZ) < 0.24;
+        const sameDepth = Math.abs(v.depthZ - playerDepthZ) < 0.28;
         const dx = player.x - v.x;
-        const dy = Math.abs((player.y) - (v.y));
-        const halfW = v.width * 0.52 + player.width * 0.45;
-        if (sameDepth && Math.abs(dx) < halfW && dy < 54) {
+        const dy = Math.abs(player.y - v.y);
+        const halfW = v.width * 0.55 + player.width * 0.45;
+        if (sameDepth && Math.abs(dx) < halfW && dy < 72) {
           const pushDir = dx >= 0 ? 1 : -1;
-          player.x += pushDir * (halfW - Math.abs(dx) + 8);
-          player.vx = pushDir * Math.max(340, v.speed * 1.45);
-          player.squashX = 1.22;
-          player.squashY = 0.82;
+          player.x += pushDir * (halfW - Math.abs(dx) + 10);
+          player.vx = pushDir * Math.max(380, v.speed * 1.5);
+          player.squashX = 1.24;
+          player.squashY = 0.80;
         }
       }
     }
@@ -2383,10 +2383,9 @@ class TrafficSystem {
     ctx.scale(v.dir * v.depthScale, v.depthScale);
 
     if (!isRiderOverlay) {
-      // Bayangan
-      ctx.fillStyle = 'rgba(20, 14, 28, 0.34)';
+      ctx.fillStyle = 'rgba(20, 14, 28, 0.36)';
       ctx.beginPath();
-      ctx.ellipse(0, 2, v.width * 0.52, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, v.width * 0.52, 9, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -2394,74 +2393,74 @@ class TrafficSystem {
       if (!isRiderOverlay) {
         ctx.fillStyle = v.bodyColor;
         ctx.strokeStyle = CONFIG.palette.outline;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
-        ctx.roundRect(-54, -36, 108, 26, 7);
+        ctx.roundRect(-68, -44, 136, 32, 8);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = '#dcebf2';
         ctx.beginPath();
-        ctx.roundRect(-34, -56, 60, 22, 6);
+        ctx.roundRect(-42, -70, 74, 28, 7);
         ctx.fill();
         ctx.stroke();
 
-        // Pengemudi di dalam mobil
+        // Pengemudi di dalam mobil (skala sebanding NPC)
         ctx.fillStyle = v.riderShirt;
-        ctx.fillRect(-4, -50, 16, 14);
+        ctx.fillRect(-6, -63, 22, 19);
+        ctx.strokeRect(-6, -63, 22, 19);
         ctx.fillStyle = CONFIG.palette.skin;
-        ctx.fillRect(-2, -60, 12, 11);
+        ctx.fillRect(-2, -78, 16, 15);
+        ctx.strokeRect(-2, -78, 16, 15);
 
-        // Roda
-        for (const wx of [-32, 32]) {
+        for (const wx of [-40, 40]) {
           ctx.fillStyle = '#23262e';
           ctx.beginPath();
-          ctx.arc(wx, -8, 11, 0, Math.PI * 2);
+          ctx.arc(wx, -10, 14, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = '#b8c0cc';
           ctx.beginPath();
-          ctx.arc(wx, -8, 4, 0, Math.PI * 2);
+          ctx.arc(wx, -10, 5, 0, Math.PI * 2);
           ctx.fill();
         }
       }
     } else {
-      // Motor + NPC pengendara mirip player namun berbeda baju
       if (!isRiderOverlay) {
         ctx.fillStyle = v.bodyColor;
         ctx.strokeStyle = CONFIG.palette.outline;
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.roundRect(-28, -24, 56, 12, 5);
+        ctx.roundRect(-38, -32, 76, 16, 6);
         ctx.fill();
         ctx.stroke();
-        for (const wx of [-22, 22]) {
+        for (const wx of [-30, 30]) {
           ctx.fillStyle = '#22252d';
           ctx.beginPath();
-          ctx.arc(wx, -9, 9, 0, Math.PI * 2);
+          ctx.arc(wx, -12, 12, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
       }
-      // NPC pengendara motor (mirip proporsi player, baju berbeda)
+      // NPC pengendara motor: ukuran sebanding dengan NPC biasa & player
       ctx.save();
-      ctx.translate(-2, -22);
+      ctx.translate(-2, -26);
       ctx.strokeStyle = CONFIG.palette.outline;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.8;
       ctx.fillStyle = '#dce2ea';
-      ctx.fillRect(-6, -12, 9, 16);
-      ctx.strokeRect(-6, -12, 9, 16);
+      ctx.fillRect(-9, -18, 14, 22);
+      ctx.strokeRect(-9, -18, 14, 22);
       ctx.fillStyle = v.riderShirt;
-      ctx.fillRect(-11, -34, 22, 23);
-      ctx.strokeRect(-11, -34, 22, 23);
+      ctx.fillRect(-15, -48, 30, 30);
+      ctx.strokeRect(-15, -48, 30, 30);
       ctx.fillStyle = CONFIG.palette.skin;
-      ctx.fillRect(-9, -52, 18, 18);
-      ctx.strokeRect(-9, -52, 18, 18);
+      ctx.fillRect(-12, -72, 24, 24);
+      ctx.strokeRect(-12, -72, 24, 24);
       ctx.fillStyle = v.riderHair;
-      ctx.fillRect(-10, -58, 20, 7);
-      ctx.strokeRect(-10, -58, 20, 7);
+      ctx.fillRect(-13, -80, 26, 9);
+      ctx.strokeRect(-13, -80, 26, 9);
       ctx.fillStyle = CONFIG.palette.outline;
-      ctx.fillRect(4, -46, 3, 4);
+      ctx.fillRect(5, -63, 4, 5);
       ctx.restore();
     }
 
@@ -2600,6 +2599,8 @@ $('inventory-close').addEventListener('click', () => setInventory(false));
 
 let pinchDistance = 0;
 let pinchZoom = 1;
+let pinchActive = false;
+let pinchTimer = 0;
 const gameWrap = $('game-wrap');
 gameWrap.addEventListener('touchstart', (e) => {
   if (e.touches.length === 2) {
@@ -2618,12 +2619,16 @@ gameWrap.addEventListener('touchmove', (e) => {
       e.touches[0].clientX - e.touches[1].clientX,
       e.touches[0].clientY - e.touches[1].clientY
     );
-    if (pinchDistance > 0) zoom = Math.max(1, Math.min(2.15, (pinchZoom * d) / pinchDistance));
+    if (pinchDistance > 0) {
+      pinchActive = true;
+      pinchTimer = 0.6;
+      zoom = Math.max(0.65, Math.min(2.15, (pinchZoom * d) / pinchDistance));
+    }
   }
 }, { passive: false });
 
 gameWrap.addEventListener('touchend', (e) => {
-  if (e.touches.length < 2) pinchDistance = 0;
+  if (e.touches.length < 2) { pinchDistance = 0; pinchActive = false; }
 }, { passive: true });
 gameWrap.addEventListener('touchcancel', () => {
   pinchDistance = 0;
@@ -2792,6 +2797,7 @@ function update(dt) {
   const playerOnWoodForFx = player.grounded && player.groundedPlatform?.kind === 'wood';
   const visualOffsetY = playerOnWoodForFx ? 0 : getDepthOffsetY(depthZ);
   introCutscene.update(dt, player, FIXED_GROUND_OFFSET_Y);
+  trafficSystem.update(dt, player, depthZ, FIXED_GROUND_OFFSET_Y);
   player.update(dt, input, level, sound, particles, aim, depthZ, visualOffsetY);
 
   if (player.slamImpact) {
@@ -2906,12 +2912,19 @@ function update(dt) {
   }
 
   particles.update(dt);
+  if (pinchTimer > 0) pinchTimer = Math.max(0, pinchTimer - dt);
   const depthInput = input.getDepthInput();
   const targetZoom = depthInput < -0.1 ? 1.18 : (depthInput > 0.1 ? 0.90 : 1.0);
-  zoom += (targetZoom - zoom) * Math.min(1, 7.5 * dt);
+  if (!pinchActive && pinchTimer <= 0) {
+    zoom += (targetZoom - zoom) * Math.min(1, 7.5 * dt);
+  }
+  const analogLeadX = input.analog.active ? input.analog.x * 72 : 0;
+  const analogLeadY = input.analog.active ? input.analog.y * 44 : 0;
   const camLift = depthZ < 0.5 ? -36 * (0.5 - depthZ) * 2 : 16 * (depthZ - 0.5) * 2;
-  cameraX = Math.max(0, Math.min(level.width - CONFIG.viewWidth, player.x - CONFIG.viewWidth / 2));
-  cameraY = Math.max(-140, Math.min(120, (player.y - CONFIG.viewHeight / 2) + camLift));
+  const targetCamX = player.x + analogLeadX - CONFIG.viewWidth / 2;
+  const targetCamY = (player.y - CONFIG.viewHeight / 2) + camLift + analogLeadY;
+  cameraX += (Math.max(0, Math.min(level.width - CONFIG.viewWidth, targetCamX)) - cameraX) * Math.min(1, 10 * dt);
+  cameraY += (Math.max(-140, Math.min(120, targetCamY)) - cameraY) * Math.min(1, 10 * dt);
   syncHud();
 }
 
