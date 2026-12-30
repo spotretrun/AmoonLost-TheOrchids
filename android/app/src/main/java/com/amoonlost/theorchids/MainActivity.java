@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
 
         setContentView(gameView);
 
-        gameView.loadUrl("https://example.com");
+        gameView.loadUrl("https://spotretrun.github.io/AmoonLost-TheOrchids/");
     }
 
     @Override
