@@ -13,7 +13,7 @@
   user-select: none;
 }
 
-html, body {\n  touch-action: none;\n  overscroll-behavior: none;
+html, body {
   width: 100%;
   height: 100%;
   height: 100dvh;
@@ -987,31 +987,98 @@ class Renderer {
 
       if (plat.kind === 'ground') {
         const bodyH = Math.max(plat.h, CONFIG.viewHeight - y + 4200);
-        // Rumah-rumah berbeda bentuk saling berdempetan di background (bukan pijakan)
+        // Variasi bangunan kota: rumah biasa, gedung bertingkat, minimarket, dan sekolah
         const housePalette = [
           { wall: '#e8d7be', roof: '#9e4c3b', trim: '#524656', win: '#88b4c4' },
           { wall: '#d6c3a5', roof: '#4e6378', trim: '#38323e', win: '#f2d388' },
           { wall: '#e3cbb4', roof: '#7c5544', trim: '#4a3d47', win: '#9dc5c2' },
           { wall: '#c7b8a1', roof: '#6b4754', trim: '#342c38', win: '#d8e3e8' },
         ];
-        let hx = Math.floor((x - 240) / 110) * 110;
+        let hx = Math.floor((x - 240) / 130) * 130;
         const hEnd = x + plat.w + 240;
-        let hIdx = Math.abs(Math.floor(hx / 110));
+        let hIdx = Math.abs(Math.floor(hx / 130));
         while (hx < hEnd) {
-          const pal = housePalette[hIdx % housePalette.length];
-          const hw = 110;
-          const hh = 86 + ((hIdx * 31) % 62);
+          const kind = hIdx % 5; // 0: rumah, 1: tingkat, 2: minimarket, 3: sekolah, 4: tingkat tinggi
+          const hw = kind === 3 ? 210 : (kind === 2 ? 150 : 122);
+          const hh = kind === 4 ? 195 : (kind === 1 ? 158 : (kind === 3 ? 136 : (kind === 2 ? 108 : 92)));
           const hy = y - hh;
-          ctx.fillStyle = pal.wall;
-          ctx.fillRect(hx, hy, hw, hh);
           ctx.strokeStyle = p.outline;
-          ctx.lineWidth = 2;
-          ctx.strokeRect(hx, hy, hw, hh);
-          if (hIdx % 3 === 0) {
-            ctx.fillStyle = pal.roof;
-            ctx.fillRect(hx - 3, hy - 14, hw + 6, 16);
-            ctx.strokeRect(hx - 3, hy - 14, hw + 6, 16);
+          ctx.lineWidth = 2.2;
+
+          if (kind === 2) {
+            // Minimarket
+            ctx.fillStyle = '#f2ede2';
+            ctx.fillRect(hx, hy, hw, hh);
+            ctx.strokeRect(hx, hy, hw, hh);
+            ctx.fillStyle = '#2b7a9b';
+            ctx.fillRect(hx - 2, hy - 22, hw + 4, 24);
+            ctx.strokeRect(hx - 2, hy - 22, hw + 4, 24);
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(hx + 6, hy - 18, hw - 12, 16);
+            ctx.fillStyle = '#1b3648';
+            ctx.font = 'bold 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('MINI MART', hx + hw / 2, hy - 7);
+            ctx.fillStyle = '#aee3f5';
+            ctx.fillRect(hx + 14, hy + 20, hw - 28, hh - 42);
+            ctx.strokeRect(hx + 14, hy + 20, hw - 28, hh - 42);
+            ctx.fillStyle = '#e06d53';
+            ctx.fillRect(hx + hw * 0.5 - 14, hy + hh - 34, 28, 34);
+          } else if (kind === 3) {
+            // Sekolah
+            ctx.fillStyle = '#efe6d5';
+            ctx.fillRect(hx, hy, hw, hh);
+            ctx.strokeRect(hx, hy, hw, hh);
+            ctx.fillStyle = '#8f3f36';
+            ctx.beginPath();
+            ctx.moveTo(hx - 6, hy + 4);
+            ctx.lineTo(hx + hw * 0.5, hy - 34);
+            ctx.lineTo(hx + hw + 6, hy + 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fff5db';
+            ctx.fillRect(hx + hw * 0.5 - 48, hy - 22, 96, 18);
+            ctx.strokeRect(hx + hw * 0.5 - 48, hy - 22, 96, 18);
+            ctx.fillStyle = '#24192b';
+            ctx.font = 'bold 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('SEKOLAH 01', hx + hw / 2, hy - 10);
+            ctx.fillStyle = '#7eb2c9';
+            for (let row = 0; row < 2; row++) {
+              for (let col = 0; col < 5; col++) {
+                ctx.fillRect(hx + 16 + col * 36, hy + 18 + row * 34, 24, 18);
+                ctx.strokeRect(hx + 16 + col * 36, hy + 18 + row * 34, 24, 18);
+              }
+            }
+            ctx.fillStyle = '#6c4937';
+            ctx.fillRect(hx + hw * 0.5 - 18, hy + hh - 38, 36, 38);
+          } else if (kind === 1 || kind === 4) {
+            // Gedung bertingkat
+            ctx.fillStyle = kind === 4 ? '#cfd8e3' : '#ddd4c5';
+            ctx.fillRect(hx, hy, hw, hh);
+            ctx.strokeRect(hx, hy, hw, hh);
+            ctx.fillStyle = kind === 4 ? '#3d5266' : '#5e4b56';
+            ctx.fillRect(hx - 3, hy - 12, hw + 6, 14);
+            ctx.strokeRect(hx - 3, hy - 12, hw + 6, 14);
+            const cols = 3;
+            const rows = Math.max(2, Math.floor((hh - 36) / 30));
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                const lit = ((hIdx * 7 + r * 3 + c) % 4 === 0);
+                ctx.fillStyle = lit ? '#ffe599' : '#7b9eb0';
+                ctx.fillRect(hx + 14 + c * 32, hy + 14 + r * 30, 20, 16);
+                ctx.strokeRect(hx + 14 + c * 32, hy + 14 + r * 30, 20, 16);
+              }
+            }
+            ctx.fillStyle = '#38323e';
+            ctx.fillRect(hx + hw * 0.5 - 14, hy + hh - 30, 28, 30);
           } else {
+            // Rumah biasa
+            const pal = housePalette[hIdx % housePalette.length];
+            ctx.fillStyle = pal.wall;
+            ctx.fillRect(hx, hy, hw, hh);
+            ctx.strokeRect(hx, hy, hw, hh);
             ctx.fillStyle = pal.roof;
             ctx.beginPath();
             ctx.moveTo(hx - 4, hy + 2);
@@ -1020,22 +1087,55 @@ class Renderer {
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
+            ctx.fillStyle = pal.win;
+            for (let wy = hy + 18; wy < hy + hh - 26; wy += 28) {
+              ctx.fillRect(hx + 18, wy, 18, 14);
+              ctx.strokeRect(hx + 18, wy, 18, 14);
+              ctx.fillRect(hx + hw - 36, wy, 18, 14);
+              ctx.strokeRect(hx + hw - 36, wy, 18, 14);
+            }
+            ctx.fillStyle = pal.trim;
+            ctx.fillRect(hx + hw * 0.5 - 11, hy + hh - 28, 22, 28);
           }
-          ctx.fillStyle = pal.win;
-          for (let wy = hy + 18; wy < hy + hh - 26; wy += 28) {
-            ctx.fillRect(hx + 18, wy, 18, 14);
-            ctx.strokeRect(hx + 18, wy, 18, 14);
-            ctx.fillRect(hx + hw - 36, wy, 18, 14);
-            ctx.strokeRect(hx + hw - 36, wy, 18, 14);
-          }
-          ctx.fillStyle = pal.trim;
-          ctx.fillRect(hx + hw * 0.5 - 11, hy + hh - 28, 22, 28);
+
           hx += hw;
           hIdx++;
         }
 
+        // Lampu jalanan agar kota tidak sepi
+        const lampSpan = 260;
+        let lx = Math.floor((x - 100) / lampSpan) * lampSpan;
+        let lIdx = 0;
+        while (lx < hEnd) {
+          const ly = y;
+          ctx.strokeStyle = '#2d2838';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(lx, ly - 88);
+          ctx.lineTo(lx + 16, ly - 94);
+          ctx.stroke();
+
+          // Cahaya lampu hangat
+          const glow = ctx.createRadialGradient(lx + 16, ly - 92, 2, lx + 16, ly - 92, 48);
+          glow.addColorStop(0, 'rgba(255, 232, 150, 0.55)');
+          glow.addColorStop(1, 'rgba(255, 210, 120, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(lx + 16, ly - 92, 48, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#fff0a6';
+          ctx.beginPath();
+          ctx.arc(lx + 16, ly - 92, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          lx += lampSpan;
+          lIdx++;
+        }
+
         // Pohon-pohon di arrowUp (background saja, dengan animasi sway)
-        const treeSpan = 210;
+        const treeSpan = 340;
         let txTree = Math.floor((x - 120) / treeSpan) * treeSpan;
         let tIdx = 0;
         while (txTree < hEnd) {
@@ -1811,8 +1911,7 @@ class IntroCutscene {
     this.letterboxProgress = 0;
     this.controlsRevealProgress = 0;
 
-    // Karakter dan NPC langsung berada pada garis pijakan selama cutscene.
-    this.hoverOffsetY = 0;
+    this.hoverOffsetY = -145;
     this.dropVel = 0;
     this.postCutsceneDropActive = false;
 
@@ -1888,7 +1987,6 @@ class IntroCutscene {
 
     this._prevPlayerGrounded = true;
     this._prevPlayerVy = 0;
-    this.groundAnchorY = 460;
   }
 
   start(player) {
@@ -1902,8 +2000,7 @@ class IntroCutscene {
     this.letterboxProgress = 0;
     this.controlsRevealProgress = 0;
 
-    // Karakter dan NPC langsung berada pada garis pijakan selama cutscene.
-    this.hoverOffsetY = 0;
+    this.hoverOffsetY = -145;
     this.dropVel = 0;
     this.postCutsceneDropActive = false;
 
@@ -1920,35 +2017,64 @@ class IntroCutscene {
       npc.pendingJump = false;
       npc.jumpDelayTimer = 0;
     }
-    // Simpan garis pijakan NPC secara independen dari posisi vertikal pemain.
-    // Dengan demikian, lompatan pemain tidak pernah mengubah ketinggian NPC.
-    this.groundAnchorY = player.groundedPlatform ? player.groundedPlatform.y : (player.grounded ? player.y : 460);
-    for (const npc of this.npcs) npc.y = this.groundAnchorY;
     this._prevPlayerGrounded = player.grounded;
     this._prevPlayerVy = player.vy;
   }
 
   notifyPlayerJump(player) {
-    // NPC tidak meniru input atau lompatan pemain.
+    for (const npc of this.npcs) {
+      const dist = Math.hypot(npc.x - player.x, npc.y - player.y);
+      if (dist <= 440) {
+        npc.pendingJump = true;
+        npc.jumpDelayTimer = 0.08 + (npc.id % 4) * 0.045;
+      }
+    }
   }
 
   update(dt, player, groundOffsetY) {
-    // Tidak ada fase melayang/jatuh: semua karakter tetap di garis pijakan.
-    this.hoverOffsetY = 0;
-    this.dropVel = 0;
-    this.postCutsceneDropActive = false;
-    const sharedHover = 0;
+    // Deteksi loncat player agar NPC mengikuti loncat
+    const jumpedNow =
+      (this._prevPlayerGrounded && !player.grounded && player.vy < -180) ||
+      (player.vy < -320 && this._prevPlayerVy >= -320);
+    if (jumpedNow) {
+      this.notifyPlayerJump(player);
+    }
+    this._prevPlayerGrounded = player.grounded;
+    this._prevPlayerVy = player.vy;
+
+    // Transisi melayang -> jatuh setelah cutscene selesai
+    if (!this.active && this.postCutsceneDropActive) {
+      this.dropVel = Math.min(CONFIG.maxFallSpeed, this.dropVel + CONFIG.gravity * dt);
+      this.hoverOffsetY += this.dropVel * dt;
+      if (this.hoverOffsetY >= 0) {
+        this.hoverOffsetY = 0;
+        this.dropVel = 0;
+        this.postCutsceneDropActive = false;
+      }
+    }
+
+    const sharedHover = this.active ? this.hoverOffsetY : (this.postCutsceneDropActive ? this.hoverOffsetY : 0);
 
     for (const npc of this.npcs) {
-      // NPC memakai anchor pijakan tetap, bukan player.y yang berubah saat melompat.
-      npc.y = this.groundAnchorY;
+      npc.y = player.y;
       npc.talkTimer = Math.max(0, npc.talkTimer - dt);
 
-      // NPC tetap berpijak dan tidak meniru lompatan pemain.
-      npc.pendingJump = false;
-      npc.jumpDelayTimer = 0;
-      npc.jumpOffsetY = 0;
-      npc.vy = 0;
+      if (npc.pendingJump) {
+        npc.jumpDelayTimer -= dt;
+        if (npc.jumpDelayTimer <= 0 && npc.jumpOffsetY >= -1) {
+          npc.pendingJump = false;
+          npc.vy = CONFIG.player.jumpVelocity * 0.92;
+        }
+      }
+
+      if (npc.jumpOffsetY < 0 || npc.vy < 0) {
+        npc.vy += CONFIG.gravity * dt;
+        npc.jumpOffsetY += npc.vy * dt;
+        if (npc.jumpOffsetY >= 0) {
+          npc.jumpOffsetY = 0;
+          npc.vy = 0;
+        }
+      }
 
       if (npc.mode === 'walk') {
         npc.animTime += dt * 7;
@@ -2007,9 +2133,8 @@ class IntroCutscene {
       this.finished = true;
       this.letterboxProgress = 0;
       this.controlsRevealProgress = 1;
-      this.postCutsceneDropActive = false;
-      this.dropVel = 0;
-      this.hoverOffsetY = 0;
+      this.postCutsceneDropActive = true;
+      this.dropVel = 40;
     }
 
     const camY = Math.max(-460, Math.min(120, this.cameraYOffset));
@@ -2063,13 +2188,14 @@ class IntroCutscene {
   }
 
   drawNpcs(ctx, groundOffsetY, cameraX = 0, player = null) {
-    const hoverY = 0;
+    const hoverY = this.active ? this.hoverOffsetY : (this.postCutsceneDropActive ? this.hoverOffsetY : 0);
     const nearest = player ? this.getNearestNpc(player, 135) : null;
 
     for (const npc of this.npcs) {
       if (npc.x < cameraX - 180 || npc.x > cameraX + CONFIG.viewWidth + 180) continue;
-      // Tidak ada gerakan vertikal/bob: NPC tetap menapak saat pemain melompat.
-      const bob = 0;
+      const bob = npc.mode === 'walk'
+        ? Math.abs(Math.sin(npc.animTime)) * 4
+        : Math.sin(npc.animTime) * 1.6;
       const npcY = npc.y + groundOffsetY + hoverY + npc.jumpOffsetY;
       this._drawNpc(ctx, npc, npcY, bob, npc.talkTimer > 0);
       if (nearest && nearest.id === npc.id && npc.talkTimer <= 0) {
@@ -2183,6 +2309,166 @@ class IntroCutscene {
 }
 
 
+
+class TrafficSystem {
+  constructor(worldWidth) {
+    this.worldWidth = worldWidth;
+    const carColors = ['#c94a4a', '#3b78a8', '#d9a441', '#4c956c', '#7b5ea7'];
+    const bikeColors = ['#e06d53', '#2e8b8b', '#c78c28', '#6f5aa8', '#3c6e9c'];
+    const shirtColors = ['#4d908e', '#f9844a', '#90be6d', '#577590', '#f9c74f', '#b56576', '#6d597a', '#43aa8b', '#e56b6f', '#355070'];
+
+    this.vehicles = Array.from({ length: 10 }, (_, i) => {
+      const isCar = i < 5;
+      const dir = i % 2 === 0 ? 1 : -1;
+      const depthZ = isCar ? (0.35 + (i % 3) * 0.14) : (0.28 + (i % 5) * 0.15);
+      const speed = (isCar ? 155 : 195) + (i % 3) * 28;
+      const startX = 280 + i * 760;
+      return {
+        id: i,
+        kind: isCar ? 'car' : 'bike',
+        dir,
+        speed,
+        x: startX,
+        y: 460,
+        width: isCar ? 112 : 66,
+        height: isCar ? 48 : 42,
+        depthZ,
+        depthScale: CONFIG.depth.minScale + (CONFIG.depth.maxScale - CONFIG.depth.minScale) * depthZ,
+        bodyColor: isCar ? carColors[i % carColors.length] : bikeColors[i % bikeColors.length],
+        riderShirt: shirtColors[i % shirtColors.length],
+        riderHair: i % 2 === 0 ? '#1e2029' : '#3d2c24',
+        wheelPhase: i * 1.1,
+      };
+    });
+  }
+
+  update(dt, player, playerDepthZ, groundOffsetY) {
+    const d = CONFIG.depth;
+    for (const v of this.vehicles) {
+      v.x += v.dir * v.speed * dt;
+      v.wheelPhase += dt * (v.speed * 0.08);
+      if (v.dir > 0 && v.x > this.worldWidth + 160) {
+        v.x = -160;
+      } else if (v.dir < 0 && v.x < -160) {
+        v.x = this.worldWidth + 160;
+      }
+
+      const targetScale = d.minScale + (d.maxScale - d.minScale) * v.depthZ;
+      v.depthScale += (targetScale - v.depthScale) * Math.min(1, 10 * dt);
+
+      // Collision: dorong player bila bersinggungan & kedalaman berdekatan
+      if (player) {
+        const sameDepth = Math.abs(v.depthZ - playerDepthZ) < 0.24;
+        const dx = player.x - v.x;
+        const dy = Math.abs((player.y) - (v.y));
+        const halfW = v.width * 0.52 + player.width * 0.45;
+        if (sameDepth && Math.abs(dx) < halfW && dy < 54) {
+          const pushDir = dx >= 0 ? 1 : -1;
+          player.x += pushDir * (halfW - Math.abs(dx) + 8);
+          player.vx = pushDir * Math.max(340, v.speed * 1.45);
+          player.squashX = 1.22;
+          player.squashY = 0.82;
+        }
+      }
+    }
+  }
+
+  drawVehicle(ctx, v, groundOffsetY, isRiderOverlay = false) {
+    const offsetY = getDepthOffsetY(v.depthZ);
+    const x = Math.round(v.x);
+    const y = Math.round(v.y + offsetY);
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(v.dir * v.depthScale, v.depthScale);
+
+    if (!isRiderOverlay) {
+      // Bayangan
+      ctx.fillStyle = 'rgba(20, 14, 28, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, v.width * 0.52, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (v.kind === 'car') {
+      if (!isRiderOverlay) {
+        ctx.fillStyle = v.bodyColor;
+        ctx.strokeStyle = CONFIG.palette.outline;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(-54, -36, 108, 26, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#dcebf2';
+        ctx.beginPath();
+        ctx.roundRect(-34, -56, 60, 22, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Pengemudi di dalam mobil
+        ctx.fillStyle = v.riderShirt;
+        ctx.fillRect(-4, -50, 16, 14);
+        ctx.fillStyle = CONFIG.palette.skin;
+        ctx.fillRect(-2, -60, 12, 11);
+
+        // Roda
+        for (const wx of [-32, 32]) {
+          ctx.fillStyle = '#23262e';
+          ctx.beginPath();
+          ctx.arc(wx, -8, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#b8c0cc';
+          ctx.beginPath();
+          ctx.arc(wx, -8, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else {
+      // Motor + NPC pengendara mirip player namun berbeda baju
+      if (!isRiderOverlay) {
+        ctx.fillStyle = v.bodyColor;
+        ctx.strokeStyle = CONFIG.palette.outline;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(-28, -24, 56, 12, 5);
+        ctx.fill();
+        ctx.stroke();
+        for (const wx of [-22, 22]) {
+          ctx.fillStyle = '#22252d';
+          ctx.beginPath();
+          ctx.arc(wx, -9, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      // NPC pengendara motor (mirip proporsi player, baju berbeda)
+      ctx.save();
+      ctx.translate(-2, -22);
+      ctx.strokeStyle = CONFIG.palette.outline;
+      ctx.lineWidth = 2.5;
+      ctx.fillStyle = '#dce2ea';
+      ctx.fillRect(-6, -12, 9, 16);
+      ctx.strokeRect(-6, -12, 9, 16);
+      ctx.fillStyle = v.riderShirt;
+      ctx.fillRect(-11, -34, 22, 23);
+      ctx.strokeRect(-11, -34, 22, 23);
+      ctx.fillStyle = CONFIG.palette.skin;
+      ctx.fillRect(-9, -52, 18, 18);
+      ctx.strokeRect(-9, -52, 18, 18);
+      ctx.fillStyle = v.riderHair;
+      ctx.fillRect(-10, -58, 20, 7);
+      ctx.strokeRect(-10, -58, 20, 7);
+      ctx.fillStyle = CONFIG.palette.outline;
+      ctx.fillRect(4, -46, 3, 4);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+}
+
 const canvas = document.getElementById('game');
 const renderer = new Renderer(canvas);
 const sound = new SoundEngine();
@@ -2212,6 +2498,7 @@ let selected = 0;
 let inventoryOpen = false;
 let state = 'loading';
 const introCutscene = new IntroCutscene();
+const trafficSystem = new TrafficSystem(LEVEL_DATA.width);
 let loadingProgress = 0;
 let level;
 let player;
@@ -2316,7 +2603,6 @@ let pinchZoom = 1;
 const gameWrap = $('game-wrap');
 gameWrap.addEventListener('touchstart', (e) => {
   if (e.touches.length === 2) {
-    if (introCutscene.active) { e.preventDefault(); pinchDistance = 0; return; }
     pinchDistance = Math.hypot(
       e.touches[0].clientX - e.touches[1].clientX,
       e.touches[0].clientY - e.touches[1].clientY
@@ -2328,7 +2614,6 @@ gameWrap.addEventListener('touchstart', (e) => {
 gameWrap.addEventListener('touchmove', (e) => {
   if (e.touches.length === 2) {
     e.preventDefault();
-    if (introCutscene.active) { pinchDistance = 0; return; }
     const d = Math.hypot(
       e.touches[0].clientX - e.touches[1].clientX,
       e.touches[0].clientY - e.touches[1].clientY
@@ -2343,12 +2628,6 @@ gameWrap.addEventListener('touchend', (e) => {
 gameWrap.addEventListener('touchcancel', () => {
   pinchDistance = 0;
 }, { passive: true });
-
-gameWrap.addEventListener('wheel', (e) => {
-  if (e.ctrlKey || introCutscene.active) e.preventDefault();
-}, { passive: false });
-gameWrap.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
-gameWrap.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
 
 function setupAim() {
   const zone = $('aim-zone');
@@ -2494,6 +2773,7 @@ function update(dt) {
     time += dt;
     updateDepthScale(dt);
     const cs = introCutscene.update(dt, player, FIXED_GROUND_OFFSET_Y);
+  trafficSystem.update(dt, player, depthZ, FIXED_GROUND_OFFSET_Y);
     cameraX = Math.max(0, Math.min(level.width - CONFIG.viewWidth, cs.cameraX));
     cameraY = cs.cameraY;
     particles.update(dt);
@@ -2626,8 +2906,12 @@ function update(dt) {
   }
 
   particles.update(dt);
+  const depthInput = input.getDepthInput();
+  const targetZoom = depthInput < -0.1 ? 1.18 : (depthInput > 0.1 ? 0.90 : 1.0);
+  zoom += (targetZoom - zoom) * Math.min(1, 7.5 * dt);
+  const camLift = depthZ < 0.5 ? -36 * (0.5 - depthZ) * 2 : 16 * (depthZ - 0.5) * 2;
   cameraX = Math.max(0, Math.min(level.width - CONFIG.viewWidth, player.x - CONFIG.viewWidth / 2));
-  cameraY = Math.max(0, Math.min(120, player.y - CONFIG.viewHeight / 2));
+  cameraY = Math.max(-140, Math.min(120, (player.y - CONFIG.viewHeight / 2) + camLift));
   syncHud();
 }
 
@@ -2677,11 +2961,22 @@ function render() {
     ctx.restore();
   }
 
-  // 4. Bayangan & Player: selalu gunakan depthOffsetY saat berpijak di tanah maupun saat melompat dari tanah
-  //    agar lompatan dimulai tepat di posisi pijak (tidak melompat dari arrowDown)
+  // NPC di bawah player agar player terlihat menutupi NPC di belakang
+  introCutscene.drawNpcs(ctx, groundOffsetY, cameraX, player);
+
+  // Kendaraan & pengendara: jika player di arrowDown (depthZ >= 0.5), kendaraan di bawah player; jika arrowUp, menutupi player
+  const ridersInFront = depthZ < 0.5;
+  if (!ridersInFront) {
+    for (const v of trafficSystem.vehicles) {
+      if (v.x < cameraX - 220 || v.x > cameraX + CONFIG.viewWidth + 220) continue;
+      trafficSystem.drawVehicle(ctx, v, groundOffsetY, false);
+    }
+  }
+
+  // 4. Bayangan & Player
   const playerOnWood = player.grounded && player.groundedPlatform?.kind === 'wood';
-  // Player tidak diberi offset vertikal sinematik; tampil menapak sejak cutscene dimulai.
-  const playerGroundLift = state === 'cutscene' ? groundOffsetY : (playerOnWood ? 0 : depthOffsetY);
+  const cutsceneHover = state === 'cutscene' ? introCutscene.hoverOffsetY : (introCutscene.postCutsceneDropActive ? introCutscene.hoverOffsetY : 0);
+  const playerGroundLift = (state === 'cutscene' ? groundOffsetY : (playerOnWood ? 0 : depthOffsetY)) + cutsceneHover;
   const surfaceY = playerOnWood ? player.groundedPlatform.y : (460 + depthOffsetY);
   const heightGap = Math.max(0, surfaceY - (player.y + playerGroundLift));
   const gapRatio = 1 - heightGap / 260;
@@ -2694,7 +2989,6 @@ function render() {
   player.weaponVisible = items[selected].id === 'gun';
   player.draw(ctx, 0);
 
-  // Indikator charge saat menahan tombol Dash
   if (player.dashCharging && player.dashChargeTime > 0.05) {
     const pct = Math.min(1, player.dashChargeTime / player.dashMaxCharge);
     const barW = 40;
@@ -2708,12 +3002,17 @@ function render() {
   }
   ctx.restore();
 
+  if (ridersInFront) {
+    for (const v of trafficSystem.vehicles) {
+      if (v.x < cameraX - 220 || v.x > cameraX + CONFIG.viewWidth + 220) continue;
+      trafficSystem.drawVehicle(ctx, v, groundOffsetY, false);
+    }
+  }
+
   // 5. Jika player berada di arrowUp (depthZ < 0.5), wood digambar di depan (menutupi) player
   if (woodInFront) {
     renderer.drawWorld(level, 0, time, groundOffsetY, depthZ, 'wood_only');
   }
-
-  introCutscene.drawNpcs(ctx, groundOffsetY, cameraX, player);
   if (state === 'cutscene') {
     introCutscene.drawWorldOverlay(ctx, player, groundOffsetY);
   }
